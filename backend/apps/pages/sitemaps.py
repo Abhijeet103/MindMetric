@@ -32,6 +32,9 @@ class PublicPageSitemap(Sitemap):
     def items(self):
         pages = [
             ("pages:home", ()),
+            ("blog-index", ()),
+            ("blog-perceptual-speed-practice", ()),
+            ("blog-timed-numerical-reasoning", ()),
             ("pages:pricing", ()),
             ("pages:practice", ()),
             ("pages:company-lookup", ()),

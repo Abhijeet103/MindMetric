@@ -15,6 +15,9 @@ admin.site.index_title = "MindMetric Administration"
 
 
 urlpatterns = [
+    path("blog/", TemplateView.as_view(template_name="journal/index.html"), name="blog-index"),
+    path("blog/perceptual-speed-practice/", TemplateView.as_view(template_name="journal/perceptual-speed-practice.html"), name="blog-perceptual-speed-practice"),
+    path("blog/timed-numerical-reasoning/", TemplateView.as_view(template_name="journal/timed-numerical-reasoning.html"), name="blog-timed-numerical-reasoning"),
     path(
         "robots.txt",
         TemplateView.as_view(
