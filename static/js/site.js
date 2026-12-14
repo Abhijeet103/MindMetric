@@ -214,12 +214,38 @@ function initButtonLoaders() {
 // shows a small notice; "Report this problem" opens the popup pre-filled with
 // the error and technical details so the team can fix it.
 const reportedProblems = new Set();
+let currentProblemContext = null;
+
+// Capture the failure before the student opens the form. Never forward raw
+// exception messages or stacks, which can contain answers or URL secrets.
+window.addEventListener("error", (event) => {
+  if (!event.filename) return;
+  let source;
+  try {
+    source = new URL(event.filename);
+  } catch {
+    return;
+  }
+  if (source.origin !== window.location.origin) return;
+  const name = event.error?.name;
+  const filename = source.pathname.split("/").pop();
+  const diagnostics = {
+    exception: /^(?:Type|Reference|Syntax|Range|URI|Eval|Aggregate)?Error$/.test(name) ? name : "Error",
+    script: source.pathname.startsWith("/static/") && /^[\w.-]+\.js$/.test(filename) ? filename : "inline",
+    line: event.lineno,
+    column: event.colno,
+  };
+  if (/null is not an object|properties of null|property .* of null/i.test(event.message)) {
+    diagnostics.reason = "null reference";
+  }
+  reportProblem(tr("Part of this page stopped working."), null, diagnostics);
+});
 
 function problemContext(message) {
   const player = document.querySelector("[data-test-player], [data-full-test-player]");
   return {
     error: message || "",
-    page: `${window.location.pathname}${window.location.search}`,
+    page: window.location.pathname,
     test: player?.dataset.assessmentType || player?.dataset.assessmentTitle || "",
     section: player?.dataset.sectionKey || "",
     mode: player?.dataset.mode || player?.dataset.fullTestMode || "",
@@ -247,20 +273,22 @@ function openFeedback({category = "", message = "", context = null} = {}) {
   if (details) details.hidden = !context;
   if (status) { status.textContent = ""; status.className = "feedback-status"; }
   const source = form?.querySelector("[data-feedback-source]");
-  if (source) source.value = `${window.location.pathname}${window.location.search}`;
+  if (source) source.value = window.location.pathname;
   modal.removeAttribute("hidden");
   document.body.classList.add("has-open-modal");
   window.setTimeout(() => textarea?.focus(), 30);
 }
 
-function reportProblem(message, error) {
+function reportProblem(message, error, diagnostics = {}) {
   const text = String(message || error?.message || "").trim() || tr("An unexpected error occurred.");
   if (reportedProblems.has(text)) return;
   reportedProblems.add(text);
+  const context = {...problemContext(text), ...diagnostics};
   const show = () => {
     const toast = document.querySelector("[data-problem-toast]");
     if (!toast) return;
     toast.querySelector("[data-problem-toast-message]").textContent = text;
+    currentProblemContext = context;
     toast.dataset.problemMessage = text;
     toast.removeAttribute("hidden");
   };
@@ -306,7 +334,7 @@ function initFeedback() {
     openFeedback({
       category: "issue",
       message: tr("I ran into this problem: {message}", {message}),
-      context: problemContext(message),
+      context: currentProblemContext,
     });
   });
 
@@ -344,12 +372,6 @@ function initFeedback() {
     } finally {
       submit.disabled = false;
     }
-  });
-
-  // Script errors from our own files also offer the report notice.
-  window.addEventListener("error", (event) => {
-    if (!event.filename || !event.filename.startsWith(window.location.origin)) return;
-    reportProblem(tr("Part of this page stopped working."));
   });
 }
 

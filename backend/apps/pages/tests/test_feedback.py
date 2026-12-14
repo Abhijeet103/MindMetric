@@ -63,6 +63,29 @@ class FeedbackTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("Could not load the full test section.", mail.outbox[0].body)
 
+    def test_dashboard_diagnostics_are_saved_and_emailed_without_url_secrets(self):
+        page = "/dashboard/?token=private#fragment"
+        context = {
+            "exception": "TypeError", "reason": "null reference", "script": "inline",
+            "line": 472, "column": 13, "page": page, "stack": "private",
+        }
+        response = self.post(category="issue", email="guest@example.com", source_page=page, context=json.dumps(context))
+        self.assertTrue(response.json()["ok"])
+        report = PortalFeedback.objects.get()
+        self.assertEqual(report.source_page, "/dashboard/")
+        self.assertEqual(report.context, {
+            "exception": "TypeError", "reason": "null reference", "script": "inline",
+            "line": "472", "column": "13", "page": "/dashboard/",
+        })
+        self.assertIn("exception: TypeError", mail.outbox[0].body)
+        self.assertNotIn("private", mail.outbox[0].body)
+
+    def test_invalid_script_diagnostics_are_discarded(self):
+        context = {"exception": "raw text", "script": "https://example.org/app.js?secret",
+                   "reason": "user input", "line": -1, "column": "1" * 50}
+        self.post(category="issue", email="guest@example.com", context=json.dumps(context))
+        self.assertEqual(PortalFeedback.objects.get().context, {})
+
     def test_general_feedback_does_not_email(self):
         self.post(email="guest@example.com")
         self.assertEqual(len(mail.outbox), 0)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -676,7 +677,20 @@ def _feedback_context(raw: str) -> dict:
         return {}
     if not isinstance(data, dict):
         return {}
-    return {key: str(data[key])[:500] for key in FEEDBACK_CONTEXT_KEYS if data.get(key) not in (None, "")}
+    context = {key: str(data[key])[:500] for key in FEEDBACK_CONTEXT_KEYS if data.get(key) not in (None, "")}
+    if "page" in context:
+        context["page"] = re.split(r"[?#]", context["page"], 1)[0]
+    for key, pattern in (
+        ("exception", r"(?:Type|Reference|Syntax|Range|URI|Eval|Aggregate)?Error"),
+        ("reason", r"null reference"),
+        ("script", r"inline|[a-zA-Z0-9_.-]{1,120}\.js"),
+        ("line", r"[1-9][0-9]{0,8}"),
+        ("column", r"[1-9][0-9]{0,8}"),
+    ):
+        value = str(data.get(key, ""))
+        if re.fullmatch(pattern, value):
+            context[key] = value
+    return context
 
 
 class PortalFeedbackCreateView(FormView):
@@ -725,7 +739,7 @@ class PortalFeedbackCreateView(FormView):
         form.instance.user = user if user.is_authenticated else None
         form.instance.email = email
         form.instance.tenant = _current_tenant(self.request)
-        form.instance.source_page = self.request.POST.get("source_page", "")[:255]
+        form.instance.source_page = re.split(r"[?#]", self.request.POST.get("source_page", ""), 1)[0][:255]
         form.instance.context = _feedback_context(self.request.POST.get("context"))
         feedback = form.save()
         if feedback.category == PortalFeedback.Category.ISSUE:
