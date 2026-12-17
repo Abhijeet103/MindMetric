@@ -15,6 +15,11 @@
     tag.id = 'mindmetric-gia-guide';
     tag.src = 'https://harness.13-206-120-121.sslip.io/embed/harness-studio.js';
     tag.dataset.siteKey = 'z-9CABnHw4LZ2YqebaI9MFHiJ4dgNSWe';
+    tag.dataset.routes = JSON.stringify({
+      Dashboard: "{% if request.user.is_recruiter %}{% url 'pages:recruiter-dashboard' %}{% else %}{% url 'pages:dashboard' %}{% endif %}",
+      Pricing: "{% url 'pages:pricing' %}",
+      Tests: "{% url 'pages:practice' %}"
+    });
     tag.dataset.apiReads = JSON.stringify([{
       id: 'practice_catalog', path: '/api/public/practice-catalog/',
       field: 'tracks', type: 'strings', count: 'count'
