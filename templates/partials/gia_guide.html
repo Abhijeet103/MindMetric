@@ -1,6 +1,12 @@
 {% if request.get_host == 'mindmetric.store' %}
 {% with page=request.resolver_match.url_name %}
 {% if page == 'home' or page == 'pricing' or page == 'practice' or page == 'assessment-practice' or page == 'assessment-guide' or page == 'module-guide' or page == 'sections' or page == 'section-detail' or page == 'assessment-section-detail' or page == 'legal-page' or page|slice:":5" == 'blog-' %}
+<style>
+  body:has(harness-embedded-copilot) .feedback-fab {
+    left: max(16px, env(safe-area-inset-left, 0px));
+    right: auto;
+  }
+</style>
 <script>
 (() => {
   function loadGuide() {
