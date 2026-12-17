@@ -212,10 +212,6 @@
     {% endif %}
     <script src="{% static 'js/site.js' %}"></script>
     {% block extra_scripts %}{% endblock %}
-    {% if request.get_host == 'mindmetric.store' %}
-        {% if request.path == '/practice/prepgia/' or request.path == '/guides/thomas-gia/' %}
-            {% include "partials/gia_guide.html" %}
-        {% endif %}
-    {% endif %}
+    {% include "partials/gia_guide.html" %}
 </body>
 </html>
