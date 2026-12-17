@@ -1,0 +1,24 @@
+<script>
+(() => {
+  function loadGuide() {
+    if (window.HarnessStudio || document.getElementById('mindmetric-gia-guide')) return;
+    const tag = document.createElement('script');
+    tag.id = 'mindmetric-gia-guide';
+    tag.src = 'https://harness.13-206-120-121.sslip.io/embed/harness-studio.js';
+    tag.dataset.siteKey = 'z-9CABnHw4LZ2YqebaI9MFHiJ4dgNSWe';
+    document.body.appendChild(tag);
+  }
+  function ready() {
+    const banner = document.querySelector('[data-analytics-consent]');
+    if (!banner || banner.hidden) return loadGuide();
+    const observer = new MutationObserver(() => {
+      if (!banner.hidden) return;
+      observer.disconnect();
+      loadGuide();
+    });
+    observer.observe(banner, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  if (document.readyState === 'complete') ready();
+  else window.addEventListener('load', ready, { once: true });
+})();
+</script>
