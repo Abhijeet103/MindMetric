@@ -12,3 +12,11 @@ class CatalogTests(TestCase):
         self.assertEqual(response.json(), {"tracks": titles, "count": len(titles)})
         self.assertIn("no-store", response.headers["Cache-Control"])
         self.assertEqual(self.client.post(reverse("pages:practice-catalog")).status_code, 405)
+
+    def test_public_read_declaration(self):
+        response = self.client.get("/.well-known/harness-apis.json")
+        self.assertEqual(response["Access-Control-Allow-Origin"], "*")
+        operation, = response.json()
+        self.assertEqual(operation["path"], reverse("pages:practice-catalog"))
+        self.assertEqual(operation["method"], "GET")
+        self.assertFalse(operation["enabled"])

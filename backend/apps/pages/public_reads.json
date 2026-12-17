@@ -1,0 +1,22 @@
+[
+  {
+    "id": "practice_catalog",
+    "method": "GET",
+    "auth": "public",
+    "path": "/api/public/practice-catalog/",
+    "title": "Available MindMetric practice tracks",
+    "field": "tracks",
+    "type": "strings",
+    "count": "count",
+    "phrases": [
+      "What tests do you provide?", "What tests do you offer?", "What tests are available?",
+      "Which tests are available?", "Which tests do you offer?", "Which tests do you provide?",
+      "List all tests", "List tests", "Show all tests", "Show me all tests", "Show me the tests",
+      "What are the available tests?", "How many tests do you have?", "What tests do you have?",
+      "What assessments are available?", "What are the tests?", "What tests does MindMetric offer?",
+      "Just Thomas GIA nothing else?", "Is Thomas GIA the only test?", "What other tests do you offer?",
+      "Which tests does MindMetric offer?", "What practice tests are available?"
+    ],
+    "enabled": false
+  }
+]

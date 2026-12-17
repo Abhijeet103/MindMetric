@@ -1,7 +1,7 @@
 from backend.apps.assessments.learning_views import WorkshopPageView, WorkshopPeerReviewView
 from django.urls import path
 
-from .catalog_api import practice_catalog
+from .catalog_api import practice_catalog, public_reads
 from .recruiter import (
     RecruiterDashboardView, RecruiterCreditsView, RecruiterCreateView, RecruiterAssessmentView, RecruiterResultView,
     RecruiterInviteView, RecruiterCandidateStartView, RecruiterCandidateSessionView,
@@ -43,6 +43,7 @@ from .views import (
 app_name = "pages"
 
 urlpatterns = [
+    path(".well-known/harness-apis.json", public_reads, name="public-reads"),
     path("api/public/practice-catalog/", practice_catalog, name="practice-catalog"),
     path("recruiter/upload/", RecruiterQuestionUploadView.as_view(), name="recruiter-upload"),
     path("recruiter/upload/template/", RecruiterImportTemplateView.as_view(), name="recruiter-import-template"),
