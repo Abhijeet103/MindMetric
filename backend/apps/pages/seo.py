@@ -471,8 +471,7 @@ def seo_context(request):
         "google_site_verification": settings.GOOGLE_SITE_VERIFICATION,
         "google_analytics_measurement_id": (
             settings.GOOGLE_ANALYTICS_MEASUREMENT_ID
-            if settings.IS_PRODUCTION
-            and GA4_MEASUREMENT_ID_PATTERN.fullmatch(settings.GOOGLE_ANALYTICS_MEASUREMENT_ID)
+            if analytics_enabled
             else ""
         ),
         "google_analytics_tenant_slug": getattr(getattr(request, "tenant", None), "slug", ""),

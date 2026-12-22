@@ -142,6 +142,14 @@ class SeoContextTests(SimpleTestCase):
         self.assertEqual(context["google_analytics_measurement_id"], "G-TEST1234")
         self.assertEqual(context["google_analytics_tenant_slug"], "demo")
 
+    @override_settings(IS_PRODUCTION=True, GOOGLE_ANALYTICS_MEASUREMENT_ID="G-TEST1234")
+    def test_research_invitation_disables_analytics_script(self):
+        request = self.make_request("/research/00000000-0000-0000-0000-000000000001/")
+        context = seo_context(request)
+        self.assertEqual(context["google_analytics_measurement_id"], "")
+        self.assertEqual(context["analytics_conversion_events"], [])
+        self.assertNotIn("google-analytics.js", render_to_string("partials/analytics_head.html", context))
+
     @override_settings(
         IS_PRODUCTION=False,
         GOOGLE_ANALYTICS_MEASUREMENT_ID="G-TEST1234",
