@@ -204,7 +204,7 @@ def seo_context(request):
         assessment_type = request.resolver_match.kwargs.get("assessment_slug")
         if assessment_type not in public_assessment_types(tenant):
             robots_content = "noindex,follow"
-    analytics_enabled = settings.IS_PRODUCTION and GA4_MEASUREMENT_ID_PATTERN.fullmatch(settings.GOOGLE_ANALYTICS_MEASUREMENT_ID)
+    analytics_enabled = not request.path.startswith("/research/") and settings.IS_PRODUCTION and GA4_MEASUREMENT_ID_PATTERN.fullmatch(settings.GOOGLE_ANALYTICS_MEASUREMENT_ID)
     conversion_events = []
     if analytics_enabled and not request.headers.get("HX-Request"):
         from .analytics import payment_events, take_conversions

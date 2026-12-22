@@ -55,3 +55,7 @@
 @media(max-width:900px){.business-nav-wrap{flex-wrap:wrap;gap:.8rem;}.business-nav-wrap nav{order:3;width:100%;}.business-hero,.business-form-layout,.business-workspace-two{grid-template-columns:1fr;}.business-solution-grid{grid-template-columns:1fr 1fr;}.business-account .business-back-link{display:none;}}
 @media(max-width:600px){.business-solution-grid,.business-workspace-metrics{grid-template-columns:1fr;}.business-cta-section,.business-workspace-heading,.business-share{flex-direction:column;align-items:flex-start;}.business-hero{padding:2rem 1.2rem;}.business-nav-wrap nav{font-size:.85rem;}.business-site .page-main-content{padding:1rem;}}
 .business-site { color-scheme:light; --bg:#f7f9fa; --bg-rgb:247,249,250; --chrome-bg:#f7f9fa; --card-bg:#fff; --card-rgb:255,255,255; --ink:#173542; --ink-muted:#48616d; --text-strong:#173542; --text-secondary:#45616c; --teal:#11786c; --teal-dark:#0d5e55; --teal-tint:#e2f2ee; --brand-fill:#11786c; --brand-fill-hover:#0d5e55; --border:#d8e2e5; --border-soft-strong:#c9d7dc; --muted:#48616d; --line:#d8e2e5; --brand:#11786c; }
+
+.cognitive-question h2,.cognitive-study { white-space: pre-wrap; line-height:1.65; }
+.cognitive-study:not(:empty) { background:var(--surface-alt,#eef5f3); border:1px solid var(--border,#dce4e0); border-radius:12px; padding:1.25rem; text-align:center; font-size:1.65rem; letter-spacing:.12em; margin:1rem 0; font-family:system-ui,sans-serif; }
+[data-battery-options] button { white-space: pre-wrap; }

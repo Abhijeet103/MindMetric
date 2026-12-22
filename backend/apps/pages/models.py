@@ -270,6 +270,7 @@ class RecruiterAssessment(models.Model):
     custom_questions = models.JSONField(default=list, blank=True)
     # A private, fixed question form shared by the entire hiring cohort.
     potential_questions = models.JSONField(default=list, blank=True, editable=False)
+    battery_version = models.PositiveSmallIntegerField(default=1, editable=False)
     candidate_time_overrides = models.JSONField(default=dict, blank=True)
     difficulty = models.CharField(max_length=16, default="medium")
     questions_per_module = models.PositiveIntegerField(default=8)
@@ -299,6 +300,7 @@ class RecruiterSubmission(models.Model):
     questions = models.JSONField(default=list)
     answers = models.JSONField(default=dict)
     answer_revision = models.PositiveBigIntegerField(default=0)
+    battery_state = models.JSONField(default=dict, blank=True, editable=False)
     status = models.CharField(max_length=16, choices=[("active", "In progress"), ("submitted", "Submitted"), ("expired", "Time expired")], default="active")
     started_at = models.DateTimeField(default=timezone.now)
     deadline_at = models.DateTimeField()
@@ -319,6 +321,64 @@ class RecruiterSubmission(models.Model):
     @property
     def percentage(self):
         return round(100 * self.score / self.total_questions) if self.total_questions else 0
+
+
+class CognitivePilot(models.Model):
+    """A university-controlled research cohort with a fixed, versioned form."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT, related_name="cognitive_pilots")
+    title = models.CharField(max_length=160)
+    study_contact = models.EmailField()
+    study_reference = models.CharField(max_length=120, blank=True)
+    purpose = models.TextField(max_length=1500)
+    form_code = models.CharField(max_length=16, default="v2-a", editable=False)
+    questions = models.JSONField(default=list, editable=False)
+    duration_minutes = models.PositiveIntegerField(default=65)
+    max_participants = models.PositiveIntegerField(default=100)
+    is_open = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return self.title
+
+
+class CognitivePilotAttempt(models.Model):
+    """Voluntary participant data kept independently of hiring results and user accounts."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    pilot = models.ForeignKey(CognitivePilot, on_delete=models.PROTECT, related_name="attempts")
+    browser_token_hash = models.CharField(max_length=64)
+    consented_at = models.DateTimeField(default=timezone.now)
+    consent_version = models.CharField(max_length=32, default="pilot-v1")
+    benchmark_consent = models.BooleanField(default=False)
+    background = models.JSONField(default=dict, blank=True)
+    battery_state = models.JSONField(default=dict, blank=True)
+    answers = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=16, choices=[("active", "In progress"), ("submitted", "Submitted"), ("expired", "Expired")], default="active")
+    started_at = models.DateTimeField(default=timezone.now)
+    deadline_at = models.DateTimeField()
+    completed_at = models.DateTimeField(null=True, blank=True)
+    score = models.PositiveIntegerField(default=0)
+    section_scores = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("pilot", "browser_token_hash"), name="unique_research_browser_attempt")]
+
+    @property
+    def questions(self):
+        return self.pilot.questions
+
+
+class CognitivePilotBenchmark(models.Model):
+    attempt = models.ForeignKey(CognitivePilotAttempt, on_delete=models.CASCADE, related_name="benchmarks")
+    instrument = models.CharField(max_length=100)
+    score = models.DecimalField(max_digits=12, decimal_places=4)
+    recorded_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("attempt", "instrument"), name="unique_pilot_benchmark_instrument")]
 
 
 class RecruiterQuestionImport(models.Model):

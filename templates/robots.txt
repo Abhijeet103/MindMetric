@@ -22,6 +22,7 @@ Disallow: /recruiter/
 Disallow: /business/workspace/
 Disallow: /business/request/
 Disallow: /assess/
+Disallow: /research/
 Disallow: /diagnostic/*/
 
 # Live tests and test sessions (the practice pages that link to them stay crawlable)

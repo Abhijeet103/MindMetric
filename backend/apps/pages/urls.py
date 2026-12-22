@@ -13,6 +13,7 @@ from .recruiter_import import (
     RecruiterQuestionUploadView, RecruiterColumnMappingView, RecruiterImportPreviewView, RecruiterImportTemplateView,
 )
 from .results import AttemptResultsView
+from .pilots import PilotListView, PilotDetailView, PilotExportView, PilotInviteView, PilotSessionView, PilotWithdrawView
 from .student import (
     ApplicationDeadlineCreateView,
     ApplicationDeadlineDeleteView,
@@ -71,6 +72,12 @@ urlpatterns = [
     path("business/request/", WorkspaceRequestView.as_view(), name="business-request"),
     path("business/request/received/", WorkspaceRequestConfirmedView.as_view(), name="business-request-confirmed"),
     path("business/workspace/", InstitutionWorkspaceView.as_view(), name="institution-workspace"),
+    path("business/workspace/pilots/", PilotListView.as_view(), name="pilot-list"),
+    path("business/workspace/pilots/<uuid:pilot_id>/", PilotDetailView.as_view(), name="pilot-detail"),
+    path("business/workspace/pilots/<uuid:pilot_id>/export/", PilotExportView.as_view(), name="pilot-export"),
+    path("research/<uuid:pilot_id>/", PilotInviteView.as_view(), name="pilot-invite"),
+    path("research/<uuid:pilot_id>/session/", PilotSessionView.as_view(), name="pilot-session"),
+    path("research/<uuid:pilot_id>/withdraw/", PilotWithdrawView.as_view(), name="pilot-withdraw"),
     path("business/<slug:solution>/", BusinessSolutionView.as_view(), name="business-solution"),
     path("pricing/", PricingPageView.as_view(), name="pricing"),
     path("contact-sales/", ContactInquiryCreateView.as_view(), name="contact-sales"),

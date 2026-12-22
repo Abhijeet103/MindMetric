@@ -1,0 +1,12 @@
+{% extends "business_base.html" %}
+{% block content %}
+<section class="business-section organization-workspace">
+    <a href="{% url 'pages:institution-workspace' %}">← Organization workspace</a>
+    <h1>Cognitive research pilots</h1>
+    <p>Run voluntary cohorts with a common, experimental research form. Participant answers and optional background categories remain separate from hiring assessments.</p>
+    <div class="business-workspace-two">
+        <article class="business-card"><h2>Your studies</h2>{% for study in studies %}<p><strong><a href="{% url 'pages:pilot-detail' study.pk %}">{{ study.title }}</a></strong><br>{{ study.form_code }} · {% if study.is_open %}Open{% else %}Closed{% endif %}</p>{% empty %}<p>No pilot studies yet.</p>{% endfor %}</article>
+        <form class="business-card business-request-form" method="post">{% csrf_token %}<h2>Create a pilot</h2><p>Use a research contact that participants can reach for further information or withdrawal requests.</p>{{ form.as_p }}<button class="button" type="submit">Create research pilot</button></form>
+    </div>
+</section>
+{% endblock %}

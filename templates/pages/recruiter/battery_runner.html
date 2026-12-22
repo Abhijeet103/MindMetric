@@ -1,0 +1,11 @@
+{% load static %}
+<div data-battery-runner class="card recruiter-panel" hidden>
+    <div class="recruiter-toolbar"><div><span class="eyebrow" data-battery-domain></span><strong data-battery-progress></strong></div><strong data-battery-time role="timer"></strong></div>
+    <p class="muted">Tasks are presented in order. Once you move on, previous tasks cannot be reopened.</p>
+    <div class="recruiter-instructions cognitive-study" data-battery-study></div>
+    <div class="cognitive-question"><h2 data-battery-question tabindex="-1"></h2></div>
+    <div data-battery-options class="recruiter-options"></div>
+    <div class="recruiter-toolbar"><button type="button" data-battery-skip class="button-secondary">Skip this question</button><button type="button" data-battery-finish class="button-secondary">Finish assessment</button></div>
+</div>
+<p data-battery-status role="status" aria-live="polite"></p>
+<div hidden>{% csrf_token %}</div>

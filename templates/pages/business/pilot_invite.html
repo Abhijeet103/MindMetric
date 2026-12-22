@@ -1,0 +1,21 @@
+{% extends "business_base.html" %}{% load static %}
+{% block content %}
+<section class="content-section recruiter-shell" data-cognitive-battery data-start-url="{% url 'pages:pilot-invite' study.pk %}" data-research-pilot="true">
+    <div data-battery-intro><span class="eyebrow">Voluntary university research study</span><h1>{{ study.title }}</h1><p>{{ study.tenant.name }} · {{ question_total }} questions · {{ study.duration_minutes }} minutes</p>
+        <article class="card recruiter-panel"><h2>About this research</h2><p>{{ study.purpose }}</p>{% if study.study_reference %}<p>Study reference {{ study.study_reference }}</p>{% endif %}<p>Research contact <a href="mailto:{{ study.study_contact }}">{{ study.study_contact }}</a></p>
+        <p>Participation is voluntary, open to adults aged 18 and over, and separate from hiring, admission or academic grading. This experimental battery does not produce an IQ or validated aptitude rating.</p>
+        <p>Your responses, task timing, interruption indicators and optional broad background categories will be stored under a randomly assigned participant code. The university's authorized research administrators can export this pseudonymous data. Names and email addresses are not requested. You may stop or withdraw your stored responses using this browser's withdrawal button, or contact the study team using your participant code. If your data has already been exported, the research team handles deletion of those copies.</p>
+        {% if attempt and attempt.status != 'active' %}<h2>Your responses have been received</h2><p>Participant code <code>{{ attempt.pk }}</code></p>
+        {% elif not study.is_open and not attempt %}<p>This pilot is closed to new participants.</p>
+        {% else %}<p>Tasks are sequential and some involve briefly presented symbols. Use a comfortable device and environment. Take part only if the format and timing work for you; contact the study team about adjustments.</p>
+        {% if not attempt %}{% include 'pages/recruiter/battery_examples.html' %}<fieldset><legend>Optional research background</legend>{% for field in background_fields %}<label class="form-field">{{ field.label }}<select name="{{ field.key }}" data-background><option value="">Prefer not to answer</option>{% for value in field.choices %}<option>{{ value }}</option>{% endfor %}</select></label>{% endfor %}</fieldset><label class="form-check"><input type="checkbox" data-battery-benchmark> I also permit the study team to link independently collected cognitive benchmark scores to my pseudonymous participant code. Optional.</label>{% endif %}
+        <label class="form-check"><input type="checkbox" data-battery-adult> I am 18 years of age or older.</label>
+        <label class="form-check"><input type="checkbox" data-battery-consent> I have read the study information and voluntarily consent to participate.</label>
+        <button type="button" class="button" data-battery-start>{% if attempt %}Resume the study{% else %}Start the study{% endif %}</button>{% endif %}
+        </article>
+    </div>
+    {% include 'pages/recruiter/battery_runner.html' %}
+    <article class="card recruiter-panel top-gap" data-pilot-withdraw {% if not attempt %}hidden{% endif %}><p>Participant code <code data-pilot-code>{% if attempt %}{{ attempt.pk }}{% endif %}</code></p><form method="post" action="{% url 'pages:pilot-withdraw' study.pk %}" onsubmit="return confirm('Withdraw your participation and delete your stored study responses?');">{% csrf_token %}<button class="button-secondary" type="submit">Withdraw and delete my responses</button></form></article>
+</section>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/cognitive-battery.js' %}?v=1"></script>{% endblock %}

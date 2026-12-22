@@ -31,7 +31,7 @@ SOLUTIONS = {
     "recruiting": {
         "label": "Recruiting teams", "title": "Hire for the mind.",
         "intro": "In the age of AI, knowledge is accessible. Thinking is the differentiator. Give candidates from every background an opportunity to demonstrate how they reason, recognise patterns and solve unfamiliar problems.",
-        "features": [("Assess cognitive potential", "Explore logical deduction, pattern discovery, spatial reasoning, numerical comparison and visual attention through self-contained challenges."), ("Give candidates a common starting point", "Use the same question form and scoring rules within a hiring cohort, with clear instructions and examples before the timer starts."), ("See how people solve problems", "Review performance by cognitive domain and consider it alongside interviews and role-relevant evidence.")],
+        "features": [("Assess cognitive potential", "Explore fluid reasoning, learning, working memory, rule switching, spatial and critical reasoning, unfamiliar problem-solving and visual attention."), ("Give candidates a common starting point", "Use the same question form and scoring rules within a hiring cohort, with clear instructions and examples before the timer starts."), ("See how people solve problems", "Review performance by cognitive domain and consider it alongside interviews and role-relevant evidence.")],
         "cta": "Create recruiter account", "description": "Hire for the mind with MindMetric cognitive potential assessments. Explore logical, abstract, spatial and numerical reasoning through self-contained candidate challenges.",
     },
     "universities": {

@@ -112,6 +112,7 @@ class TenantEnrollmentMiddleware:
         "/robots.txt",
         "/sitemap.xml",
         "/tenant-access/",
+        "/research/",
     )
 
     def __init__(self, get_response):

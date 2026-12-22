@@ -8,14 +8,16 @@
     <p class="muted">Started {{ submission.started_at|date:"j M Y H:i:s T" }} · Deadline {{ submission.deadline_at|date:"j M Y H:i:s T" }}{% if submission.completed_at %} · Completed {{ submission.completed_at|date:"j M Y H:i:s T" }}{% endif %}</p>
     <p class="muted">Last connection {{ submission.last_seen_at|date:"j M Y H:i:s T" }} · Monitoring acknowledged {{ submission.consented_at|date:"j M Y H:i:s T" }}</p>
     {% if submission.assessment.potential_questions %}<p class="muted">Performance on this cognitive potential form is reported by domain. Consider access needs and relevant role evidence when interpreting scores. Results use the same answer keys and equal question weights for everyone in this cohort.</p>{% endif %}
-    {% for section in submission.section_scores %}<p><strong>{{ section.title }}</strong> · {{ section.correct }}/{{ section.total }}</p>{% endfor %}
+    {% if submission.assessment.battery_version == 2 %}<p class="notice">Experimental battery v2 · Raw accuracy and task-level performance. No validated IQ, percentile or hiring threshold.</p>{% endif %}
+    {% for section in submission.section_scores %}<p><strong>{{ section.title }}</strong> · {{ section.correct }}/{{ section.total }}{% if submission.assessment.battery_version == 2 %} · {{ section.answered }} answered{% endif %}</p>{% endfor %}
     </article>
-    <article class="card recruiter-panel"><h2>Session review</h2><p>These events may reflect interruptions, accessibility tools, device limitations or connection issues. Review them with the candidate before drawing conclusions. Browser signals are self-reported; this is not identity verification or webcam supervision.</p>
+    {% if research_breakdown %}<article class="card recruiter-panel"><h2>Experimental task breakdown</h2><p>Learning phases, rule-switch trials and visual-attention tasks are shown individually. Response times are browser observations excluding reported interruptions. Differences across conditions are descriptive and have not been calibrated.</p><div class="business-table-wrap"><table class="business-table"><thead><tr><th>Domain</th><th>Condition</th><th>Correct</th><th>Answered</th><th>Median response (ms)</th><th>Timing n</th></tr></thead><tbody>{% for row in research_breakdown %}<tr><td>{{ row.domain }}</td><td>{{ row.group }}</td><td>{{ row.correct }}/{{ row.total }}</td><td>{{ row.answered }}</td><td>{{ row.median_ms|default_if_none:"—" }}</td><td>{{ row.timing_n }}</td></tr>{% endfor %}</tbody></table></div></article>{% endif %}
+    {% if submission.assessment.battery_version != 2 %}<article class="card recruiter-panel"><h2>Session review</h2><p>These events may reflect interruptions, accessibility tools, device limitations or connection issues. Review them with the candidate before drawing conclusions. Browser signals are self-reported; this is not identity verification or webcam supervision.</p>
     <p>Flags recorded: {{ submission.monitoring_events|length }}{% if submission.monitoring_events|length >= 200 %} (log limit reached){% endif %}</p>
     {% for kind, count in event_counts.items %}<span class="recruiter-event">{{ kind }} · {{ count }}</span>{% endfor %}
     <div class="recruiter-table-wrap"><table class="recruiter-table"><thead><tr><th>Time (server)</th><th>Event</th><th>Source</th></tr></thead><tbody>
     {% for event in submission.monitoring_events %}<tr><td>{{ event.at }}</td><td>{{ event.kind }}{% if event.seconds %} · {{ event.seconds }} seconds{% endif %}</td><td>{{ event.source }}</td></tr>{% empty %}<tr><td colspan="3">No events recorded.</td></tr>{% endfor %}
     </tbody></table></div>
-    </article>
+    </article>{% endif %}
 </section>
 {% endblock %}

@@ -72,13 +72,15 @@ class RecruiterFlowTests(TestCase):
 
     def test_cognitive_potential_form_is_fixed_and_scores_five_domains(self):
         from collections import Counter
-        from backend.apps.pages.potential import POTENTIAL_DOMAINS, POTENTIAL_QUESTIONS_PER_DOMAIN
+        from backend.apps.pages.potential import POTENTIAL_DOMAINS, POTENTIAL_QUESTIONS_PER_DOMAIN, build_potential_form
 
         path = reverse("pages:recruiter-potential-create")
         self.assertContains(self.client.get(path, **self.host), "Hire for the mind")
-        response = self.client.post(path, {**self.data, "duration_minutes": 40, "candidate_time_overrides": "new-potential@example.com, 60"}, **self.host)
-        self.assertEqual(response.status_code, 302)
-        assessment = RecruiterAssessment.objects.get()
+        # Older published forms retain their original question set and delivery protocol.
+        assessment = RecruiterAssessment.objects.create(tenant=self.tenant, recruiter=self.owner,
+            title="Legacy cognitive assessment", organization="Example hiring", modules=list(POTENTIAL_DOMAINS),
+            potential_questions=build_potential_form("legacy-v1-test"), difficulty="mixed", duration_minutes=40,
+            candidate_time_overrides={"new-potential@example.com":60}, closes_at=timezone.now()+timedelta(days=7))
         self.assertEqual(list(assessment.modules), list(POTENTIAL_DOMAINS))
         self.assertEqual(len(assessment.potential_questions), 40)
         self.assertEqual(Counter(q["section_type"] for q in assessment.potential_questions),

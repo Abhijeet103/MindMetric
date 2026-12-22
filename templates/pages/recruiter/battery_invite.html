@@ -1,0 +1,20 @@
+{% extends "business_base.html" %}{% load static %}
+{% block content %}
+<section class="content-section recruiter-shell" data-cognitive-battery data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
+    <div data-battery-intro><span class="eyebrow">Cognitive potential assessment · Research version</span><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}</p>
+        <article class="card recruiter-panel"><p>{{ question_total }} scored questions · {{ candidate_duration }} minutes</p><p>{{ skills|join:", " }}</p>
+        {% if assessment.instructions %}<p>{{ assessment.instructions }}</p>{% endif %}
+        <h2>What to expect</h2><p>You'll solve unfamiliar puzzles, learn new rules, remember briefly displayed symbols, and switch between different matching rules. Some tasks include a short lesson. Select your answer to advance; you can also skip a question. Your screen may briefly display symbols before the response options appear.</p><p>Scores describe your performance on this experimental form. Contact your recruiter before starting if you need timing or accessibility adjustments.</p>
+        {% if not submission %}{% include 'pages/recruiter/battery_examples.html' %}{% endif %}
+        {% if submission and submission.status != 'active' %}<h2>Assessment received</h2><p>Your responses have been received. You cannot restart this attempt.</p>
+        {% elif not request.user.is_authenticated %}<a class="button" href="{% url 'pages:login' %}?next={{ request.path|urlencode }}">Sign in to continue</a>
+        {% elif not eligible %}<p>This assessment is restricted to invited email addresses.</p>
+        {% elif not assessment.accepts_candidates and not submission %}<p>This assessment is closed.</p>
+        {% elif request.user.pk == assessment.recruiter_id %}<p>You own this assessment. Share the link with your invited candidates.</p>
+        {% else %}<p>Your answers, response timing and limited interruption indicators are shared with the recruiter. The timer continues during interruptions.</p><label class="form-check"><input type="checkbox" data-battery-consent> I understand and agree to share my responses with {{ assessment.organization }}.</label><button type="button" data-battery-start class="button">{% if submission %}Resume assessment{% else %}Start assessment{% endif %}</button>{% endif %}
+        </article>
+    </div>
+    {% include 'pages/recruiter/battery_runner.html' %}
+</section>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/cognitive-battery.js' %}?v=1"></script>{% endblock %}

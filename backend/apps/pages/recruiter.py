@@ -29,7 +29,9 @@ from backend.apps.assessments.config import ASSESSMENT_CONFIG, get_module_meta
 from backend.apps.assessments.services import _build_question_batch, _serialize_generated_question_for_player
 from backend.apps.tenants.services import tenant_allows_assessment
 from .models import RecruiterAssessment, RecruiterSubmission
-from .potential import POTENTIAL_DOMAINS, POTENTIAL_QUESTIONS_PER_DOMAIN, build_potential_form
+from .potential import POTENTIAL_DOMAINS
+from .potential_v2 import DOMAINS as BATTERY_DOMAINS, ITEMS_PER_DOMAIN, build_battery, scored_count
+from .battery_session import advance_battery, battery_payload, finish_battery, mark_resume, research_breakdown
 
 EVENT_KINDS = {"tab_hidden", "window_blur", "fullscreen_exit", "paste_attempt", "copy_attempt", "fullscreen_unavailable"}
 MAX_EVENTS = 200
@@ -124,13 +126,15 @@ class RequiresCreditsMixin:
 
 def assessment_skills(assessment):
     if assessment.potential_questions:
-        return list(POTENTIAL_DOMAINS.values())
+        return list((BATTERY_DOMAINS if assessment.battery_version == 2 else POTENTIAL_DOMAINS).values())
     if assessment.custom_questions:
         return list(dict.fromkeys(item["payload"]["metadata"]["subject"] for item in assessment.custom_questions))
     return [get_module_meta(key)["title"] for key in assessment.modules]
 
 
 def assessment_question_total(assessment):
+    if assessment.battery_version == 2:
+        return scored_count(assessment.potential_questions)
     return len(assessment.potential_questions or assessment.custom_questions) or len(assessment.modules)*assessment.questions_per_module
 
 
@@ -141,6 +145,9 @@ def owned_assessment(request, assessment_id):
 @transaction.atomic
 def finish_submission(submission, status):
     # Caller locks the submission; keep completion idempotent.
+    if submission.assessment.battery_version == 2:
+        finish_battery(submission, status)
+        return
     if submission.status != "active":
         return
     totals = {}
@@ -258,7 +265,7 @@ class PotentialAssessmentForm(RecruiterAssessmentForm):
         help_text="One candidate email and total minutes per line, separated by a comma. For example: candidate@example.com, 60. Questions stay the same.",
     )
     duration_minutes = forms.IntegerField(
-        min_value=20, max_value=120, initial=40, label="Total time (minutes)",
+        min_value=20, max_value=120, initial=65, label="Total time (minutes)",
         help_text="Allow candidates enough time to understand the unfamiliar rules. Agree accessibility adjustments before sharing.",
     )
 
@@ -304,8 +311,8 @@ class RecruiterPotentialCreateView(RecruiterOnlyMixin, RequiresCreditsMixin, Vie
     def render_form(self, request, form, status=200):
         return render(request, "pages/recruiter/potential_create.html", {
             "page_title": "Create cognitive potential assessment | MindMetric",
-            "form": form, "domains": POTENTIAL_DOMAINS.values(),
-            "question_total": len(POTENTIAL_DOMAINS) * POTENTIAL_QUESTIONS_PER_DOMAIN,
+            "form": form, "domains": BATTERY_DOMAINS.values(),
+            "question_total": len(BATTERY_DOMAINS) * ITEMS_PER_DOMAIN,
         }, status=status)
 
     def get(self, request):
@@ -326,15 +333,16 @@ class RecruiterPotentialCreateView(RecruiterOnlyMixin, RequiresCreditsMixin, Vie
         # alter the questions or scoring of candidates invited to this cohort.
         seed = secrets.token_hex(24)
         try:
-            questions = build_potential_form(seed)
+            questions = build_battery(seed)
         except ValueError:
             form.add_error(None, "The question bank could not build a complete form. Please try again.")
             return self.render_form(request, form, status=400)
         values = dict(form.cleaned_data)
         days = values.pop("open_days")
+        values.update(monitor_focus=False, use_fullscreen=False, restrict_clipboard=False)
         assessment = RecruiterAssessment.objects.create(
-            tenant=tenant, recruiter=request.user, modules=list(POTENTIAL_DOMAINS),
-            difficulty="mixed", questions_per_module=POTENTIAL_QUESTIONS_PER_DOMAIN,
+            tenant=tenant, recruiter=request.user, modules=list(BATTERY_DOMAINS), battery_version=2,
+            difficulty="mixed", questions_per_module=ITEMS_PER_DOMAIN,
             potential_questions=questions, closes_at=timezone.now() + timedelta(days=days), **values,
         )
         from .analytics import queue_conversion
@@ -407,7 +415,7 @@ class RecruiterResultView(RecruiterOnlyMixin, TemplateView):
         counts = {}
         for event in submission.monitoring_events:
             counts[event["kind"]] = counts.get(event["kind"], 0) + 1
-        context.update(page_title="Candidate result | MindMetric", submission=submission, event_counts=counts)
+        context.update(page_title="Candidate result | MindMetric", submission=submission, event_counts=counts, research_breakdown=research_breakdown(submission) if submission.assessment.battery_version == 2 and submission.status != "active" else [])
         return context
 
 
@@ -434,7 +442,7 @@ class RecruiterInviteView(View):
                 with transaction.atomic():
                     submission = RecruiterSubmission.objects.select_for_update().get(pk=submission.pk)
                     finish_submission(submission, "expired")
-        return render(request, "pages/recruiter/invite.html", {"page_title": f"{assessment.title} | MindMetric", "assessment": assessment, "submission": submission, "eligible": eligible,
+        return render(request, "pages/recruiter/battery_invite.html" if assessment.battery_version == 2 else "pages/recruiter/invite.html", {"page_title": f"{assessment.title} | MindMetric", "assessment": assessment, "submission": submission, "eligible": eligible,
             "skills": assessment_skills(assessment), "question_total": assessment_question_total(assessment),
             "candidate_duration": candidate_duration(assessment, request.user)})
 
@@ -474,6 +482,8 @@ def candidate_preview(item):
 
 
 def submission_payload(submission):
+    if submission.assessment.battery_version == 2:
+        return battery_payload(submission, reverse("pages:recruiter-candidate-session", args=[submission.pk]))
     result = {"id": str(submission.pk), "status": submission.status, "deadline": submission.deadline_at.isoformat(), "server_now": timezone.now().isoformat(),
         "url": reverse("pages:recruiter-candidate-session", args=[submission.pk]),
         "monitoring": {key: getattr(submission.assessment, key) for key in ("monitor_focus", "use_fullscreen", "restrict_clipboard")}}
@@ -503,6 +513,8 @@ class RecruiterCandidateStartView(CandidateJSONMixin, View):
                     submission = RecruiterSubmission.objects.select_for_update().get(pk=submission.pk)
                     if submission.status == "active" and submission.deadline_at <= timezone.now():
                         finish_submission(submission, "expired")
+                    if assessment.battery_version == 2:
+                        mark_resume(submission)
                     return JsonResponse(submission_payload(submission))
                 if not assessment.accepts_candidates:
                     raise ValueError("This assessment is closed to new starts.")
@@ -512,13 +524,15 @@ class RecruiterCandidateStartView(CandidateJSONMixin, View):
                 credit_lot = recruiter_credits.consume_credit(assessment.recruiter)
                 questions = deepcopy(assessment.potential_questions or assessment.custom_questions)
                 seed = secrets.token_hex(24)
-                for key in assessment.modules:
+                if assessment.battery_version == 2 and not potential_available(assessment.tenant):
+                    raise PermissionDenied("The cognitive battery is no longer available.")
+                for key in ([] if assessment.battery_version == 2 else assessment.modules):
                     if not tenant_allows_assessment(assessment.tenant, get_module_meta(key)["assessment_type"]):
                         raise PermissionDenied("A skill in this assessment is no longer available.")
                     if not assessment.potential_questions:
                         questions.extend(_build_question_batch(seed, key, "recruitment", assessment.questions_per_module, assessment.difficulty))
                 now = timezone.now()
-                submission = RecruiterSubmission.objects.create(assessment=assessment, candidate=request.user, questions=questions, total_questions=len(questions), started_at=now,
+                submission = RecruiterSubmission.objects.create(assessment=assessment, candidate=request.user, questions=questions, total_questions=assessment_question_total(assessment), started_at=now,
                     deadline_at=now + timedelta(minutes=candidate_duration(assessment, request.user)), last_seen_at=now, consented_at=now, credit_lot=credit_lot)
                 return JsonResponse(submission_payload(submission), status=201)
         except (ValueError, TypeError, KeyError, recruiter_credits.RecruiterCreditError) as exc:
@@ -539,6 +553,8 @@ class RecruiterCandidateSessionView(CandidateJSONMixin, View):
             data = request_data(request)
             with transaction.atomic():
                 submission = get_object_or_404(RecruiterSubmission.objects.select_for_update(), pk=submission_id, candidate=request.user, assessment__tenant=current_tenant(request))
+                if submission.assessment.battery_version == 2:
+                    return JsonResponse(advance_battery(submission, data, reverse("pages:recruiter-candidate-session", args=[submission.pk])))
                 if submission.status != "active":
                     return JsonResponse(submission_payload(submission))
                 now = timezone.now()

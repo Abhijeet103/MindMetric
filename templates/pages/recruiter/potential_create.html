@@ -4,10 +4,10 @@
     <a href="{% url 'pages:recruiter-dashboard' %}">← Recruiter dashboard</a>
     <header class="recruiter-toolbar"><div><span class="eyebrow">Hire for the mind</span><h1>Create a cognitive potential assessment</h1><p>Give candidates a common set of self-contained reasoning challenges.</p></div></header>
     <article class="card recruiter-panel">
-        <h2>What this assessment measures</h2>
+        <h2>Research battery · Eight cognitive domains</h2>
         <div class="practice-levels">{% for domain in domains %}<span class="recruiter-event">{{ domain }}</span>{% endfor %}</div>
-        <p>{{ question_total }} questions · Eight per domain · Foundation, intermediate and advanced challenges.</p>
-        <p>Every candidate in this assessment receives the same questions. The answers are scored consistently, with no penalty for guessing and equal weighting across the five domains. Candidates see examples before the timer begins.</p>
+        <p>{{ question_total }} questions · Eight per domain · Experimental difficulty levels; includes a learning lesson and timed memory displays.</p>
+        <p>Every candidate in this assessment receives the same questions. The answers are scored consistently, with no penalty for guessing and equal raw question weights across the eight domains. Tasks are presented sequentially, including learning transfer, working memory and rule switching.</p>
         <p class="muted">This assessment is designed for pilots and role-relevant validation. Arrange reasonable adjustments before candidates start and interpret scores alongside other relevant evidence.</p>
     </article>
     <form method="post" class="recruiter-form card recruiter-panel">{% csrf_token %}
@@ -17,11 +17,8 @@
             <div class="form-field recruiter-field-{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
             {% endif %}{% endfor %}
         </div>
-        <h2>Optional browser monitoring</h2>
-        <p>Full-screen and clipboard restrictions are optional. Browser events require human review.</p>
-        {% for field in form %}{% if field.name == "monitor_focus" or field.name == "use_fullscreen" or field.name == "restrict_clipboard" %}
-        <label class="recruiter-security-option">{{ field }}<span><strong>{{ field.label }}</strong><small class="muted">{{ field.help_text }}</small>{{ field.errors }}</span></label>
-        {% endif %}{% endfor %}
+        <h2>Browser monitoring</h2>
+        <p>This sequential research form records task timing and interruption indicators. Fullscreen and clipboard restrictions are disabled for the research battery.</p>
         <div class="recruiter-setup-footer"><p>Each candidate start uses one credit.</p><button class="button" type="submit">Create and get invitation link</button></div>
     </form>
     <p><a href="{% url 'pages:recruiter-create' %}">Build a role-specific assessment instead</a></p>
