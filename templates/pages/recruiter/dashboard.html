@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "business_base.html" %}
 {% block content %}
 <section class="content-section recruiter-shell">
-    <header class="recruiter-toolbar"><div><span class="eyebrow">Recruiter workspace</span><h1>Your assessments</h1><p class="muted">{{ request.user.organization|default:request.user.first_name }} · Create, share and review candidate assessments.</p></div><div class="practice-levels"><a class="button-secondary" href="{% url 'pages:recruiter-upload' %}">Upload Excel questions</a><a class="button" href="{% url 'pages:recruiter-create' %}">Create assessment</a></div></header>
+    <header class="recruiter-toolbar"><div><span class="eyebrow">Recruiter workspace</span><h1>Your assessments</h1><p class="muted">{{ request.user.organization|default:request.user.first_name }} · Hire for the mind. Discover how candidates reason and solve unfamiliar problems.</p></div><div class="practice-levels"><a class="button-secondary" href="{% url 'pages:recruiter-upload' %}">Upload Excel questions</a>{% if potential_available %}<a class="button" href="{% url 'pages:recruiter-potential-create' %}">Create cognitive assessment</a><a class="button-secondary" href="{% url 'pages:recruiter-create' %}">Build custom assessment</a>{% else %}<a class="button" href="{% url 'pages:recruiter-create' %}">Create assessment</a>{% endif %}</div></header>
     <article class="card recruiter-panel recruiter-credit-bar">
         <div class="recruiter-balance"><strong>{{ credit_balance }}</strong><span>candidate credit{{ credit_balance|pluralize }} available</span></div>
         <p class="muted">{% if credit_balance %}Each candidate who starts one of your assessments uses one credit.{% else %}You're out of credits. Candidates can't start new attempts until you top up.{% endif %} Your account started with 100 free credits.</p>
@@ -17,7 +17,7 @@
             <a class="button-secondary" href="{% url 'pages:recruiter-assessment' assessment.id %}">Share and view results</a>
         </article>
     {% empty %}
-        <article class="card recruiter-panel"><h2>Create your first assessment</h2><p>Choose subjects, difficulty and duration. Share the link with students and review their scores and monitoring flags here.</p><a href="{% url 'pages:recruiter-create' %}" class="button">Create assessment</a></article>
+        <article class="card recruiter-panel"><h2>Create your first assessment</h2><p>Assess reasoning and problem-solving through self-contained challenges. Share an invitation and review domain-level results here.</p><a href="{% if potential_available %}{% url 'pages:recruiter-potential-create' %}{% else %}{% url 'pages:recruiter-create' %}{% endif %}" class="button">Create assessment</a></article>
     {% endfor %}
     </div>
 </section>

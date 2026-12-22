@@ -1,10 +1,12 @@
 from backend.apps.assessments.learning_views import WorkshopPageView, WorkshopPeerReviewView
 from django.urls import path
 
+from .business import BusinessHomeView, BusinessSolutionView, WorkspaceRequestView, WorkspaceRequestConfirmedView, InstitutionWorkspaceView
+from .employer_guides import EmployerGuideIndexView, EmployerGuideView
 from .diagnostic import DiagnosticSetupView, DiagnosticSessionView, DiagnosticPlanView
 from .catalog_api import practice_catalog, public_reads
 from .recruiter import (
-    RecruiterDashboardView, RecruiterCreditsView, RecruiterCreateView, RecruiterAssessmentView, RecruiterResultView,
+    RecruiterDashboardView, RecruiterCreditsView, RecruiterCreateView, RecruiterPotentialCreateView, RecruiterAssessmentView, RecruiterResultView,
     RecruiterInviteView, RecruiterCandidateStartView, RecruiterCandidateSessionView,
 )
 from .recruiter_import import (
@@ -53,6 +55,7 @@ urlpatterns = [
     path("recruiter/", RecruiterDashboardView.as_view(), name="recruiter-dashboard"),
     path("recruiter/credits/", RecruiterCreditsView.as_view(), name="recruiter-credits"),
     path("recruiter/create/", RecruiterCreateView.as_view(), name="recruiter-create"),
+    path("recruiter/potential/", RecruiterPotentialCreateView.as_view(), name="recruiter-potential-create"),
     path("recruiter/assessments/<uuid:assessment_id>/", RecruiterAssessmentView.as_view(), name="recruiter-assessment"),
     path("recruiter/results/<uuid:submission_id>/", RecruiterResultView.as_view(), name="recruiter-result"),
     path("assess/<uuid:token>/", RecruiterInviteView.as_view(), name="recruiter-invite"),
@@ -64,6 +67,11 @@ urlpatterns = [
     path("diagnostic/", DiagnosticSetupView.as_view(), name="diagnostic-setup"),
     path("diagnostic/<uuid:diagnostic_id>/", DiagnosticSessionView.as_view(), name="diagnostic-session"),
     path("diagnostic/<uuid:diagnostic_id>/plan/", DiagnosticPlanView.as_view(), name="diagnostic-plan"),
+    path("business/", BusinessHomeView.as_view(), name="business-home"),
+    path("business/request/", WorkspaceRequestView.as_view(), name="business-request"),
+    path("business/request/received/", WorkspaceRequestConfirmedView.as_view(), name="business-request-confirmed"),
+    path("business/workspace/", InstitutionWorkspaceView.as_view(), name="institution-workspace"),
+    path("business/<slug:solution>/", BusinessSolutionView.as_view(), name="business-solution"),
     path("pricing/", PricingPageView.as_view(), name="pricing"),
     path("contact-sales/", ContactInquiryCreateView.as_view(), name="contact-sales"),
     path("suggest-test/", TestSuggestionCreateView.as_view(), name="suggest-test"),
@@ -89,6 +97,8 @@ urlpatterns = [
     path("results/<int:attempt_id>/", AttemptResultsView.as_view(), name="attempt-results"),
     path("applications/add/", ApplicationDeadlineCreateView.as_view(), name="application-add"),
     path("applications/<int:deadline_id>/delete/", ApplicationDeadlineDeleteView.as_view(), name="application-delete"),
+    path("employers/", EmployerGuideIndexView.as_view(), name="employer-guides"),
+    path("employers/<slug:slug>/", EmployerGuideView.as_view(), name="employer-guide"),
     path("companies/", CompanyLookupView.as_view(), name="company-lookup"),
     path("companies/research/", HiringResearchStartView.as_view(), name="hiring-research-start"),
     path("companies/research/<uuid:report_id>/", HiringResearchStatusView.as_view(), name="hiring-research-status"),

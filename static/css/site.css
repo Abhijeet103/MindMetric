@@ -6514,3 +6514,16 @@ button.modal-close { border: 0; background: transparent; cursor: pointer; }
 
 .analytics-preferences { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .analytics-preferences:hover { text-decoration: underline; }
+
+/* Public employer guide directory */
+.employer-directory { max-width:1120px; margin-inline:auto; }
+.employer-search { display:flex; gap:.75rem; margin:1.5rem 0; max-width:42rem; }
+.employer-search input { flex:1; min-width:0; font:inherit; padding:.8rem; border:1px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--ink); }
+.employer-guide-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-block:1rem; }
+.employer-guide-card { display:flex; flex-direction:column; gap:.6rem; padding:1.3rem; }
+.employer-guide-card h2,.employer-guide-card h3,.employer-guide-card p { margin:0; }
+.employer-guide-card > a:last-child { margin-top:auto; }
+.employer-sidebar { align-self:start; }
+.employer-home-links .landing-section-head { display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:1rem; }
+@media(max-width:900px){.employer-guide-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:560px){.employer-guide-grid{grid-template-columns:1fr;}.employer-search{flex-direction:column;}}

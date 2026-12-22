@@ -374,6 +374,8 @@ class HomePageView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         home_tests = _home_test_picker(self.request)
+        from .employer_guides import guide_cards
+        context["home_employer_guides"] = guide_cards(self.request)[:8]
         active_subscription = None
         if self.request.user.is_authenticated:
             active_subscription = self.request.user.subscriptions.filter(status="active").order_by("-updated_at").first()
@@ -439,10 +441,13 @@ def _home_finder_data(request):
 
     tests = _home_test_picker(request)
     titles = {test["key"]: test for test in tests}
-    companies = []
+    from .employer_guides import guide_cards
+    companies = [{"name": guide.company, "test": "Employer assessment guide", "url": reverse("pages:employer-guide", args=[guide.slug])} for guide in guide_cards(request)]
+    from .hiring_research import normalize_search
+    known_companies = {normalize_search(item["name"]) for item in companies}
     for entry in EmployerAssessment.objects.filter(is_published=True).order_by("company")[:300]:
         matched = [titles[key] for key in entry.assessment_types if key in titles]
-        if matched:
+        if matched and normalize_search(entry.company) not in known_companies:
             companies.append({"name": entry.company, "test": matched[0]["label"], "url": matched[0]["url"]})
     return {
         "tests": [
@@ -1222,6 +1227,7 @@ class LoginPageView(View):
             "meta_description": "Sign in to MindMetric with email and password or continue with Google.",
             "google_login_path": google_path,
             "recruiter_login": self.request.GET.get("as") == "recruiter",
+            "login_base": "business_base.html" if self.request.GET.get("as") == "recruiter" or next_value.startswith("/business/workspace/") else "base.html",
             "form": form,
             "next_value": next_value,
         }

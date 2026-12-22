@@ -268,6 +268,9 @@ class RecruiterAssessment(models.Model):
     use_fullscreen = models.BooleanField(default=True)
     restrict_clipboard = models.BooleanField(default=True)
     custom_questions = models.JSONField(default=list, blank=True)
+    # A private, fixed question form shared by the entire hiring cohort.
+    potential_questions = models.JSONField(default=list, blank=True, editable=False)
+    candidate_time_overrides = models.JSONField(default=dict, blank=True)
     difficulty = models.CharField(max_length=16, default="medium")
     questions_per_module = models.PositiveIntegerField(default=8)
     duration_minutes = models.PositiveIntegerField(default=20)
@@ -357,3 +360,45 @@ class PaymentConversion(models.Model):
     amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     currency = models.CharField(max_length=3, blank=True)
     confirmed_at = models.DateTimeField(auto_now_add=True)
+
+
+class EmployerPreparationGuide(models.Model):
+    """Editorially reviewed public guide; independent of expiring research jobs."""
+    slug = models.SlugField(max_length=160, unique=True)
+    company = models.CharField(max_length=160)
+    industry = models.CharField(max_length=120, blank=True)
+    scope = models.CharField(max_length=240)
+    summary = models.TextField()
+    sections = models.JSONField(default=list, help_text='List of sourced findings: title, detail, evidence and sources.')
+    practice = models.JSONField(default=list, help_text='List of relevant practice track keys and reasons.')
+    preparation_steps = models.JSONField(default=list, blank=True)
+    verified_on = models.DateField(null=True, blank=True)
+    is_published = models.BooleanField(default=False)
+    research = models.ForeignKey(HiringResearch, null=True, blank=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("company", "slug")
+
+    def __str__(self):
+        return self.company
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        from .hiring_research import _public_url, TRACKS
+
+        if not isinstance(self.sections, list) or not isinstance(self.practice, list):
+            raise ValidationError("Sections and practice must be lists.")
+        for item in self.sections:
+            if not isinstance(item, dict) or not item.get("title") or not item.get("detail") or not isinstance(item.get("sources"), list):
+                raise ValidationError({"sections": "Each finding requires a title, detail and sources."})
+            if item.get("evidence") not in {"employer", "candidate", "third_party"}:
+                raise ValidationError({"sections": "Label evidence as employer, candidate or third_party."})
+            if not item["sources"] or any(not isinstance(source, dict) or not source.get("title") or not _public_url(source.get("url")) for source in item["sources"]):
+                raise ValidationError({"sections": "Every finding requires a public source URL and label."})
+        if any(not isinstance(item, dict) or item.get("key") not in TRACKS or not item.get("reason") for item in self.practice):
+            raise ValidationError({"practice": "Each practice recommendation requires a valid track key and reason."})
+        if not isinstance(self.preparation_steps, list) or any(not isinstance(step, str) or not step.strip() for step in self.preparation_steps):
+            raise ValidationError({"preparation_steps": "Enter a list of non-empty preparation steps."})
+        if self.is_published and (not self.verified_on or not self.sections or not self.summary.strip()):
+            raise ValidationError("Review the sources, summary and verification date before publishing.")

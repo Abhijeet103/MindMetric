@@ -972,7 +972,7 @@ def _build_question_batch(attempt_id: int, section_type: str, phase: str, count:
     if user and user.is_authenticated:
         tenant = tenant or get_current_tenant() or user.tenant
     recent = recent_signatures(user, tenant, section_type)
-    withdrawn = withdrawn_families(section_type) if user is not None else set()
+    withdrawn = withdrawn_families(section_type) if user is not None or phase == "recruitment" else set()
     batch = []
     seen = set()
     group_size = get_module_meta(section_type).get("case_group_size", 1)

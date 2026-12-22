@@ -188,8 +188,10 @@ class CompanyLookupView(TemplateView):
             ]
             if tests:
                 results.append({"entry": entry, "tests": tests})
+        from .employer_guides import guide_cards
         context.update(
             {
+                "employer_guides": guide_cards(self.request, query),
                 "page_title": "Company hiring process and interview preparation | MindMetric",
                 "meta_description": "Research hiring stages and interview experiences for your company and role, then build a preparation plan with MindMetric practice.",
                 "query": query,

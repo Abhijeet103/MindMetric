@@ -43,10 +43,11 @@
     <link rel="manifest" href="{% static 'favicons/site.webmanifest' %}">
     <meta name="theme-color" content="#0f5c4c" data-theme-color>
     {% include "partials/analytics_head.html" %}
+    {% block extra_head %}{% endblock %}
 </head>
-<body data-role="{{ request.effective_role }}" data-view-name="{{ request.resolver_match.view_name|default:'' }}">
+<body class="{% block body_class %}{% endblock %}" data-role="{{ request.effective_role }}" data-view-name="{{ request.resolver_match.view_name|default:'' }}">
     <div class="page-shell">
-        <header class="topbar">
+        {% block page_header %}<header class="topbar">
             <a href="/" class="brand-lockup">
                 <img src="{% static 'favicons/favicon.svg' %}" width="30" height="30" alt="" aria-hidden="true">
                 <span class="brand-wordmark">MindMetric</span>
@@ -54,6 +55,7 @@
             <nav class="nav" aria-label="User navigation">
                 <div class="nav-links">
                     <a href="{% url 'pages:practice' %}" data-show-loader class="{% if request.resolver_match.view_name == 'pages:practice' or request.resolver_match.view_name == 'pages:assessment-practice' or request.resolver_match.view_name == 'pages:section-detail' or request.resolver_match.view_name == 'pages:assessment-section-detail' or request.resolver_match.view_name == 'pages:full-test' or request.resolver_match.view_name == 'pages:assessment-full-test' %}is-active{% endif %}">Tests</a>
+                    {% if request.tenant.tenant_type == 'institution' and request.user.is_tenant_admin %}<a href="{% url 'pages:institution-workspace' %}">Manage learners</a>{% elif request.tenant.tenant_type != 'institution' %}<a href="{% url 'pages:business-home' %}" class="nav-link-secondary">For organizations ↗</a>{% endif %}
                     {% if request.user.is_authenticated %}
                         <a href="{% if request.user.is_recruiter %}{% url 'pages:recruiter-dashboard' %}{% else %}{% url 'pages:dashboard' %}{% endif %}" data-show-loader class="{% if request.resolver_match.view_name == 'pages:dashboard' %}is-active{% endif %}">Dashboard</a>
                     {% else %}
@@ -118,7 +120,7 @@
                     </div>
                 </details>
             </nav>
-        </header>
+        </header>{% endblock %}
 
         <main class="page-main">
             <div class="page-loader" data-page-loader role="progressbar" aria-label="Loading" hidden></div>
@@ -137,7 +139,7 @@
             </div>
         </main>
 
-        <footer class="footer">
+        {% block page_footer %}<footer class="footer">
             <div class="footer-inner">
                 <div class="footer-top">
                     <div class="footer-brand-block">
@@ -151,7 +153,10 @@
                                 <li><a href="{% url 'blog-index' %}">Practice blog</a></li>
                                 <li><a href="{% url 'pages:practice' %}" data-show-loader>All tests</a></li>
                                 <li><a href="{% url 'pages:company-lookup' %}" data-show-loader>Company lookup</a></li>
-                                <li><a href="{% url 'pages:login' %}?as=recruiter" data-show-loader>For employers: 100 free candidate credits</a></li>
+                                <li><a href="{{ public_site_url }}{% url 'pages:employer-guides' %}">Employer guides</a></li>
+                                <li><a href="{{ public_site_url }}{% url 'pages:business-home' %}">For organizations</a></li>
+                                <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}">Universities and placement cells</a></li>
+                                <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}">Training providers</a></li>
                                 {% if thomas_gia_blog_url %}
                                     <li><a href="{{ thomas_gia_blog_url }}" target="_blank" rel="noopener noreferrer">Thomas GIA guide</a></li>
                                 {% endif %}
@@ -189,7 +194,7 @@
                     </div>
                 </div>
             </div>
-        </footer>
+        </footer>{% endblock %}
     </div>
     {% include "partials/feedback_modal.html" %}
     {% include "partials/analytics_consent.html" %}

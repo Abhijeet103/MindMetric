@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase, RequestFactory
+from django.test import Client, SimpleTestCase, TestCase, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
@@ -13,6 +13,29 @@ from backend.apps.pages.models import RecruiterAssessment, RecruiterSubmission
 from backend.apps.tenants.models import Tenant
 
 User = get_user_model()
+
+
+class PotentialVisualQuestionsTests(SimpleTestCase):
+    def test_visual_challenges_have_one_correct_diagram(self):
+        from backend.apps.pages.potential import CORNERS, visual_challenge
+
+        def signature(marks):
+            return frozenset((mark["position"], mark["shape"], mark["filled"]) for mark in marks)
+
+        for section in ("perceptual_speed", "spatial_visualization"):
+            for difficulty in ("easy", "medium", "hard"):
+                for seed in range(32):
+                    item = visual_challenge(section, difficulty, str(seed))
+                    prompt = item["payload"]["prompt"]
+                    reference = signature(prompt["stimulus"][0]["marks"])
+                    if section == "spatial_visualization":
+                        turns = int(prompt["question"].split(" degrees")[0].split()[-1]) // 90
+                        reference = frozenset((CORNERS[(CORNERS.index(position) + turns) % 4], shape, filled)
+                                              for position, shape, filled in reference)
+                    options = item["payload"]["option_visuals"]
+                    self.assertEqual(len({signature(option["marks"]) for option in options}), 4)
+                    matches = [option["value"] for option in options if signature(option["marks"]) == reference]
+                    self.assertEqual(matches, [item["correct_answer"]["answer"]])
 
 
 class RecruiterFlowTests(TestCase):
@@ -46,6 +69,53 @@ class RecruiterFlowTests(TestCase):
             submission.refresh_from_db()
             data["revision"] = submission.answer_revision + 1
         return (client or self.client).post(reverse("pages:recruiter-candidate-session", args=[submission.pk]), json.dumps(data), content_type="application/json", **self.host)
+
+    def test_cognitive_potential_form_is_fixed_and_scores_five_domains(self):
+        from collections import Counter
+        from backend.apps.pages.potential import POTENTIAL_DOMAINS, POTENTIAL_QUESTIONS_PER_DOMAIN
+
+        path = reverse("pages:recruiter-potential-create")
+        self.assertContains(self.client.get(path, **self.host), "Hire for the mind")
+        response = self.client.post(path, {**self.data, "duration_minutes": 40, "candidate_time_overrides": "new-potential@example.com, 60"}, **self.host)
+        self.assertEqual(response.status_code, 302)
+        assessment = RecruiterAssessment.objects.get()
+        self.assertEqual(list(assessment.modules), list(POTENTIAL_DOMAINS))
+        self.assertEqual(len(assessment.potential_questions), 40)
+        self.assertEqual(Counter(q["section_type"] for q in assessment.potential_questions),
+                         {key: POTENTIAL_QUESTIONS_PER_DOMAIN for key in POTENTIAL_DOMAINS})
+        self.assertContains(self.client.get(reverse("pages:recruiter-invite", args=[assessment.share_token]), **self.host), "What the challenges look like")
+        first = self.start(assessment)
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(len(first.json()["questions"]), 40)
+        self.assertNotContains(first, "correct_answer", status_code=201)
+        self.assertNotContains(first, '"same":', status_code=201)
+        for item in assessment.potential_questions:
+            self.assertIn(item["correct_answer"]["answer"], item["payload"]["options"])
+        newcomer = User.objects.create_user(email="new-potential@example.com", password="x", tenant=self.tenant)
+        self.client.force_login(self.owner)
+        detail = reverse("pages:recruiter-assessment", args=[assessment.pk])
+        self.assertEqual(self.client.post(detail, {"action": "adjust_timing", "email": newcomer.email, "minutes": 75}, **self.host).status_code, 302)
+        self.client.force_login(newcomer)
+        second = self.client.post(reverse("pages:recruiter-candidate-start", args=[assessment.share_token]), '{"consent":true}', content_type="application/json", **self.host)
+        self.assertEqual(second.status_code, 201)
+        self.assertEqual(first.json()["questions"], second.json()["questions"])
+        submission = RecruiterSubmission.objects.get(pk=second.json()["id"])
+        self.assertEqual(submission.deadline_at - submission.started_at, timedelta(minutes=75))
+        self.assertEqual(assessment.submissions.get(candidate=self.student).deadline_at - assessment.submissions.get(candidate=self.student).started_at, timedelta(minutes=40))
+        answers = {str(i): str(item["correct_answer"]["answer"]) for i, item in enumerate(submission.questions)}
+        self.post_session(submission, {"answers": answers, "submit": True})
+        submission.refresh_from_db()
+        self.assertEqual(submission.score, 40)
+        self.client.force_login(self.owner)
+        self.client.post(detail, {"action": "adjust_timing", "email": newcomer.email, "minutes": 90}, **self.host)
+        assessment.refresh_from_db()
+        self.assertEqual(assessment.candidate_time_overrides[newcomer.email], 75)
+        self.assertEqual({section["title"]: section["correct"] for section in submission.section_scores},
+                         {title: 8 for title in POTENTIAL_DOMAINS.values()})
+        self.tenant.allowed_assessments = ["prepgia"]
+        self.tenant.save(update_fields=["allowed_assessments"])
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(path, **self.host).status_code, 403)
 
     def test_monitoring_options_are_saved_and_disabled_events_are_ignored(self):
         assessment = self.make_assessment(monitor_focus="", use_fullscreen="", restrict_clipboard="")

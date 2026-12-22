@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends account_base|default:"base.html" %}
 
 {% block content %}
 <section class="content-section">
@@ -6,15 +6,15 @@
         <article class="card login-panel">
             <span class="eyebrow">Create account</span>
             <h1 class="section-title">Create your MindMetric account</h1>
-            <p class="section-copy">Join as a student to practise, or as a recruiter to create and share candidate assessments.</p>
+            {% if account_base == "business_base.html" %}<p class="section-copy">Hire for the mind. Create your recruiter account to explore cognitive potential and share assessments.</p>{% else %}<p class="section-copy">Join as a student to practise for your upcoming assessments. <a href="{% url 'pages:business-home' %}">Looking to recruit or train learners?</a></p>{% endif %}
 
-            <a href="/accounts/google/login/" data-btn-loader class="button-secondary login-google">
+            <a href="/accounts/google/login/{% if request.GET.as == 'recruiter' or redirect_field_value == '/recruiter/' %}?next=/recruiter/{% elif redirect_field_value %}?next={{ redirect_field_value|urlencode }}{% endif %}" data-btn-loader class="button-secondary login-google">
                 <img src="/static/google-g.svg" alt="" class="login-google-icon" width="20" height="20">
                 <span>Continue with Google</span>
             </a>
             <div class="login-divider"><span>or use email</span></div>
 
-            <form method="post" action="{% url 'account_signup' %}" class="login-form" data-btn-loader>
+            <form method="post" action="{% url 'account_signup' %}{% if request.GET.as == 'recruiter' %}?as=recruiter{% endif %}" class="login-form" data-btn-loader>
                 {% csrf_token %}
                 {% if redirect_field_value %}
                     <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
@@ -59,7 +59,7 @@
                 <button type="submit" class="button login-submit">Create account</button>
             </form>
 
-            <p class="login-switch">Already have an account? <a href="{% url 'account_login' %}">Sign in</a></p>
+            <p class="login-switch">Already have an account? <a href="{% if account_base == 'business_base.html' %}{% url 'pages:login' %}?as=recruiter{% else %}{% url 'account_login' %}{% endif %}">Sign in</a></p>
         </article>
     </div>
 </section>

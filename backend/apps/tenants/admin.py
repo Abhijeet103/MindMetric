@@ -6,6 +6,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.text import slugify
 
 from backend.apps.assessments.config import PRACTICE_TRACK_LIBRARY
 from backend.apps.assessments.models import PracticeTrackVisibility
@@ -204,7 +205,9 @@ class TenantAdmin(PlatformSuperuserAdminMixin, admin.ModelAdmin):
                 self.message_user(request, f"Created tenant {tenant.name}.", level=messages.SUCCESS)
                 return redirect(reverse("admin:tenants_tenant_change", args=[tenant.pk]))
         else:
-            form = TenantCreateForm()
+            name = request.GET.get("name", "")[:255]
+            prefix = slugify(name)[:50].strip("-")
+            form = TenantCreateForm(initial={"name": name, "slug": prefix, "subdomain_prefix": prefix})
         return render(
             request,
             "admin/tenants/tenant/create_tenant.html",

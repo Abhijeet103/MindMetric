@@ -1,9 +1,13 @@
-{% extends "base.html" %}
+{% extends "business_base.html" %}
 {% load static %}
 {% block content %}
 <section class="content-section recruiter-shell" id="candidate-assessment" data-monitor-focus="{{ assessment.monitor_focus|yesno:'true,false' }}" data-use-fullscreen="{{ assessment.use_fullscreen|yesno:'true,false' }}" data-restrict-clipboard="{{ assessment.restrict_clipboard|yesno:'true,false' }}" data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
     <div id="candidate-intro"><span class="eyebrow">Candidate assessment</span><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</p>
-    <article class="card recruiter-panel"><p>{{ question_total }} questions · {{ assessment.duration_minutes }} minutes · One attempt per account</p><p>Skills: {{ skills|join:", " }}</p>{% if assessment.instructions %}<p class="recruiter-instructions">{{ assessment.instructions }}</p>{% endif %}
+    <article class="card recruiter-panel"><p>{{ question_total }} questions · {{ candidate_duration }} minutes · One attempt per account</p><p>Skills: {{ skills|join:", " }}</p>{% if assessment.instructions %}<p class="recruiter-instructions">{{ assessment.instructions }}</p>{% endif %}
+    {% if assessment.potential_questions and not submission %}<details open><summary><strong>What the challenges look like</strong></summary>
+    <p>Every question provides the information you need. No specialised subject knowledge is required. Take your time with these examples before starting the timer.</p>
+    <ul><li><strong>Logical deduction:</strong> All X items have label Y, and all Y items have label Z. An X item must have label Z.</li><li><strong>Pattern discovery:</strong> If the number of symbols increases from one to two to three, the next figure contains four.</li><li><strong>Spatial reasoning:</strong> Turning a symbol one corner clockwise moves it from the top left to the top right. Its shape and fill stay the same.</li><li><strong>Numerical comparison:</strong> Of 2, 5 and 9, 9 is farthest from the middle value, because 9 − 5 is greater than 5 − 2.</li><li><strong>Visual attention:</strong> A filled circle and an unfilled circle differ in fill. Check the position, shape and fill of each symbol.</li></ul>
+    <p>If the format, language, device or timing creates an access barrier, contact your recruiter before starting.</p></details>{% endif %}
     {% if submission and submission.status != 'active' %}<h2>Assessment received</h2><p>Your assessment is {{ submission.get_status_display|lower }}. Your recruiter can review the results. You cannot restart this attempt.</p>
     {% elif not request.user.is_authenticated %}<p>Sign in with your own account to start. Use the email address your recruiter invited.</p><a class="button" href="{% url 'pages:login' %}?next={{ request.path|urlencode }}">Sign in to continue</a>
     {% elif not eligible %}<p>This assessment is restricted to invited email addresses. Ask your recruiter to check the email on your invitation.</p>

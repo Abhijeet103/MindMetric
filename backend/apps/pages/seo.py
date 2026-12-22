@@ -26,6 +26,10 @@ INDEXABLE_VIEWS = {
     "pages:assessment-guide",
     "pages:module-guide",
     "pages:company-lookup",
+    "pages:employer-guides",
+    "pages:employer-guide",
+    "pages:business-home",
+    "pages:business-solution",
     "pages:legal-page",
 }
 
@@ -190,7 +194,7 @@ def seo_context(request):
     canonical_url = f"{site_url}{_canonical_path(request)}"
     view_name = request.resolver_match.view_name if request.resolver_match else ""
     robots_content = "index,follow" if view_name in INDEXABLE_VIEWS else "noindex,nofollow"
-    if view_name == "pages:company-lookup" and (request.GET.get("q") or request.GET.get("company")):
+    if view_name in {"pages:company-lookup", "pages:employer-guides"} and (request.GET.get("q") or request.GET.get("company")):
         robots_content = "noindex,follow"
     # Tenant-specific duplicates must not compete with the public apex site.
     tenant = getattr(request, "tenant", None)
@@ -433,7 +437,23 @@ def seo_context(request):
                 ]
             )
 
+    if view_name == "pages:employer-guide":
+        from .models import EmployerPreparationGuide
+        guide = EmployerPreparationGuide.objects.filter(slug=request.resolver_match.kwargs.get("slug"), is_published=True).first()
+        if guide is not None:
+            graph.extend([
+                {"@type": "BreadcrumbList", "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Employer guides", "item": f"{site_url}/employers/"},
+                    {"@type": "ListItem", "position": 2, "name": guide.company, "item": canonical_url}]},
+                {"@type": "Article", "@id": f"{canonical_url}#article", "headline": f"{guide.company} assessment and interview preparation",
+                 "description": guide.summary, "mainEntityOfPage": canonical_url, "dateModified": guide.updated_at.isoformat(),
+                 "author": {"@id": f"{site_url}/#organization"}, "publisher": {"@id": f"{site_url}/#organization"},
+                 "citation": list(dict.fromkeys(source["url"] for section in guide.sections for source in section["sources"]))},
+            ])
+
     return {
+        "account_base": "business_base.html" if (request.GET.get("as") == "recruiter" or request.POST.get("account_type") == "recruiter" or str(request.GET.get("next", "")).startswith("/recruiter/")) else "base.html",
+        "public_site_url": site_url,
         "seo_canonical_url": canonical_url,
         "analytics_conversion_events": conversion_events,
         "seo_robots_content": robots_content,

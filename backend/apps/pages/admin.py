@@ -15,7 +15,7 @@ from backend.apps.accounts.gifts import grant_one_month_gift, send_one_month_gif
 from backend.apps.accounts.models import User
 from backend.apps.tenants.admin_mixins import TenantScopedAdminMixin
 
-from .models import AdminEmail, AudienceContact, PaymentConversion, PortalFeedback, PreparationDiagnostic, SaleInquiry, TestSuggestion
+from .models import AdminEmail, AudienceContact, EmployerPreparationGuide, HiringResearch, PaymentConversion, PortalFeedback, PreparationDiagnostic, SaleInquiry, TestSuggestion
 from .emails import build_branded_email, campaign_email_initial
 
 logger = logging.getLogger(__name__)
@@ -356,15 +356,17 @@ class SaleInquiryAdmin(TenantScopedAdminMixin, admin.ModelAdmin):
             raise PermissionDenied
         return compose_email(self, request, inquiry)
 
-    list_display = ("tenant", "full_name", "email", "phone", "marketing_opt_in", "source_page", "status", "contacted_back", "created_at")
+    list_display = ("tenant", "full_name", "email", "phone", "organization", "marketing_opt_in", "source_page", "status", "contacted_back", "created_at")
     list_filter = ("contacted_back", "status", "marketing_opt_in", "source_page", "created_at")
-    search_fields = ("full_name", "email", "phone", "message")
+    search_fields = ("full_name", "email", "phone", "organization", "message")
     readonly_fields = ("created_at", "updated_at")
     fields = (
         "tenant",
         "full_name",
         "email",
         "phone",
+        "organization",
+        "team_size",
         "source_page",
         "status",
         "message",
@@ -492,3 +494,67 @@ class PaymentConversionAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(EmployerPreparationGuide)
+class EmployerPreparationGuideAdmin(admin.ModelAdmin):
+    list_display = ("company", "scope", "verified_on", "is_published", "updated_at")
+    list_filter = ("is_published", "industry")
+    search_fields = ("company", "scope", "slug")
+    readonly_fields = ("research", "updated_at")
+    prepopulated_fields = {"slug": ("company",)}
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+
+@admin.register(HiringResearch)
+class HiringResearchAdmin(admin.ModelAdmin):
+    list_display = ("company", "role", "location", "status", "checked_at", "expires_at")
+    list_filter = ("status", "tenant")
+    search_fields = ("company", "role")
+    readonly_fields = ("tenant", "company", "role", "location", "prep_days", "status", "report", "checked_at", "expires_at")
+    fields = readonly_fields
+    actions = ("create_public_draft",)
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description="Create editorial draft from selected research (platform only)")
+    def create_public_draft(self, request, queryset):
+        from .employer_guides import draft_from_research
+
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        for job in queryset.select_related("tenant"):
+            try:
+                guide, created = draft_from_research(job)
+            except ValueError as exc:
+                self.message_user(request, str(exc), level=messages.WARNING)
+                continue
+            status = "Created draft" if created else "Guide already exists; review and update it manually"
+            self.message_user(request, f"{status}: {guide.company}. Review its cited findings before publication.")

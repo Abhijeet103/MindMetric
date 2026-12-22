@@ -7,7 +7,7 @@ from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
 from backend.apps.assessments.config import ASSESSMENT_CONFIG
-from backend.apps.pages.models import LegalPage
+from backend.apps.pages.models import LegalPage, EmployerPreparationGuide
 from backend.apps.pages.guides import iter_assessment_guides, iter_module_guides
 from backend.apps.pages.seo import canonical_site_url, public_assessment_types
 
@@ -42,6 +42,9 @@ class PublicPageSitemap(Sitemap):
             ("pages:practice", ()),
             ("pages:diagnostic-setup", ()),
             ("pages:company-lookup", ()),
+            ("pages:employer-guides", ()),
+            ("pages:business-home", ()),
+            *(("pages:business-solution", (key,)) for key in ("recruiting", "universities", "training-providers")),
         ]
         enabled = public_assessment_types(self.tenant)
         for assessment_slug, assessment in ASSESSMENT_CONFIG.items():
@@ -63,6 +66,11 @@ class PublicPageSitemap(Sitemap):
             ("pages:module-guide", (assessment_slug, module_slug))
             for assessment_slug, module_slug in iter_module_guides()
         )
+        try:
+            guide_slugs = list(EmployerPreparationGuide.objects.filter(is_published=True, verified_on__isnull=False).values_list("slug", flat=True))
+        except Exception:  # Database-free sitemap tests.
+            guide_slugs = []
+        pages.extend(("pages:employer-guide", (slug,)) for slug in guide_slugs)
         pages.extend(("pages:legal-page", (slug,)) for slug in _published_legal_slugs())
         return pages
 

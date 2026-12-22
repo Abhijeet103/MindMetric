@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "business_base.html" %}
 {% block content %}
 <section class="content-section recruiter-shell">
     <a href="{% url 'pages:recruiter-dashboard' %}">← Recruiter dashboard</a>
@@ -6,6 +6,7 @@
         <p class="muted">Set up your assessment in four simple steps. Questions are original and generated separately for each candidate.</p></div>
         <div class="recruiter-balance"><strong>{{ credit_balance }}</strong><span>candidate credit{{ credit_balance|pluralize }} · <a href="{% url 'pages:recruiter-credits' %}">Buy more</a></span></div>
     </header>
+    {% if potential_available %}<article class="card recruiter-panel"><h2>Hire for the mind</h2><p>Start with our cognitive potential assessment for self-contained reasoning challenges and a common question form across the cohort.</p><a class="button" href="{% url 'pages:recruiter-potential-create' %}">Create cognitive potential assessment</a></article>{% endif %}
     <p>Have your own questions? <a href="{% url 'pages:recruiter-upload' %}">Upload an Excel question bank</a> instead.</p>
 
     <form method="post" class="recruiter-form recruiter-builder" novalidate>{% csrf_token %}
@@ -20,7 +21,7 @@
         </nav>
         <article class="recruiter-setup-panel" id="setup-panel-0" data-setup-panel aria-labelledby="setup-tab-0">
             <h2><span class="recruiter-step">1</span> Choose a test</h2>
-            <p class="muted">Select one test, or more than one for a combined assessment.</p>
+            <p class="muted">Select modules for your role-specific assessment. Consider whether vocabulary, workplace experience or specialist knowledge is relevant to the job.</p>
             <div class="recruiter-test-cards">
                 {% for group in test_groups %}
                 <label class="recruiter-test-card">

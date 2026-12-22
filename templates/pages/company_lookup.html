@@ -35,6 +35,7 @@
     </div>
 
     <div id="hiring-curated" class="hiring-curated">
+    {% if employer_guides and not research_job %}<h2 class="hiring-section-title">Employer preparation guides</h2><div class="employer-guide-grid">{% for guide in employer_guides %}<article class="card employer-guide-card"><h3><a href="{% url 'pages:employer-guide' guide.slug %}">{{ guide.company }}</a></h3><p class="muted">{{ guide.scope }}</p><p>{{ guide.summary }}</p><a href="{% url 'pages:employer-guide' guide.slug %}">Read guide →</a></article>{% endfor %}</div>{% endif %}<p><a href="{{ public_site_url }}{% url 'pages:employer-guides' %}">Browse all employer preparation guides →</a></p>
     {% if results and not research_job %}
         <h2 class="hiring-section-title">Sourced assessment entries</h2>
         <ul class="lookup-results">

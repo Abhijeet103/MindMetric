@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="content-section employer-directory">
+    <a class="back-link" href="{% url 'pages:company-lookup' %}">← Research a company and role</a>
+    <h1>Employer assessment preparation guides</h1>
+    <p class="section-copy">Explore recruitment processes, assessment formats and relevant practice for your next application. Each guide links to its sources and states which roles it covers.</p>
+    <form method="get" class="employer-search" role="search"><label for="employer-search" class="visually-hidden">Search employers</label><input id="employer-search" type="search" name="q" value="{{ query }}" placeholder="Search an employer or industry"><button class="button" type="submit">Search</button></form>
+    <div class="employer-guide-grid">
+        {% for guide in guides %}<article class="card employer-guide-card"><p class="eyebrow">{{ guide.industry }}</p><h2><a href="{% url 'pages:employer-guide' guide.slug %}">{{ guide.company }}</a></h2><p class="muted">{{ guide.scope }}</p><p>{{ guide.summary }}</p><a class="guide-text-link" href="{% url 'pages:employer-guide' guide.slug %}">Read preparation guide →</a></article>{% empty %}<p>No published guides match your search. <a href="{% url 'pages:company-lookup' %}?company={{ query|urlencode }}">Research your employer</a>.</p>{% endfor %}
+    </div>
+    <article class="card diagnostic-save top-gap"><div><h2>Preparing for a different role?</h2><p>Look up your company, role and location for a personalized research brief.</p></div><a class="button-secondary" href="{% url 'pages:company-lookup' %}">Find your assessment</a></article>
+</section>
+{% endblock %}

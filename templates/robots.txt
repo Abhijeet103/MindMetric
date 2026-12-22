@@ -19,6 +19,8 @@ Disallow: /subscription/
 Disallow: /results/
 Disallow: /applications/
 Disallow: /recruiter/
+Disallow: /business/workspace/
+Disallow: /business/request/
 Disallow: /assess/
 Disallow: /diagnostic/*/
 

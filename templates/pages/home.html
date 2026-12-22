@@ -64,6 +64,7 @@
         </section>
     </section>
 
+    {% if home_employer_guides %}<section class="landing-section employer-home-links" aria-labelledby="employer-guides-title"><div class="landing-section-head"><h2 id="employer-guides-title">Preparing for a specific employer?</h2><a href="{% url 'pages:employer-guides' %}">All employer guides →</a></div><div class="landing-tests-list">{% for guide in home_employer_guides %}<a class="landing-pick" href="{% url 'pages:employer-guide' guide.slug %}">{{ guide.company }}</a>{% endfor %}</div></section>{% endif %}
     <section class="landing-section" aria-labelledby="landing-steps-title" data-reveal>
         <div class="landing-section-head">
             <h2 id="landing-steps-title">One week. Three steps.</h2>

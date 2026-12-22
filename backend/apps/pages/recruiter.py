@@ -29,9 +29,14 @@ from backend.apps.assessments.config import ASSESSMENT_CONFIG, get_module_meta
 from backend.apps.assessments.services import _build_question_batch, _serialize_generated_question_for_player
 from backend.apps.tenants.services import tenant_allows_assessment
 from .models import RecruiterAssessment, RecruiterSubmission
+from .potential import POTENTIAL_DOMAINS, POTENTIAL_QUESTIONS_PER_DOMAIN, build_potential_form
 
 EVENT_KINDS = {"tab_hidden", "window_blur", "fullscreen_exit", "paste_attempt", "copy_attempt", "fullscreen_unavailable"}
 MAX_EVENTS = 200
+
+def potential_available(tenant):
+    return all(tenant_allows_assessment(tenant, get_module_meta(key)["assessment_type"]) for key in POTENTIAL_DOMAINS)
+
 
 
 def current_tenant(request):
@@ -118,13 +123,15 @@ class RequiresCreditsMixin:
 
 
 def assessment_skills(assessment):
+    if assessment.potential_questions:
+        return list(POTENTIAL_DOMAINS.values())
     if assessment.custom_questions:
         return list(dict.fromkeys(item["payload"]["metadata"]["subject"] for item in assessment.custom_questions))
     return [get_module_meta(key)["title"] for key in assessment.modules]
 
 
 def assessment_question_total(assessment):
-    return len(assessment.custom_questions) if assessment.custom_questions else len(assessment.modules)*assessment.questions_per_module
+    return len(assessment.potential_questions or assessment.custom_questions) or len(assessment.modules)*assessment.questions_per_module
 
 
 def owned_assessment(request, assessment_id):
@@ -144,7 +151,7 @@ def finish_submission(submission, status):
             title = item["payload"]["metadata"]["subject"]
             key = "custom:" + title
         else:
-            title = get_module_meta(key)["title"]
+            title = POTENTIAL_DOMAINS[key] if submission.assessment.potential_questions and key in POTENTIAL_DOMAINS else get_module_meta(key)["title"]
         total = totals.setdefault(key, {"title": title, "correct": 0, "total": 0})
         total["total"] += 1
         if submission.answers.get(str(index)) == str(item["correct_answer"]["answer"]):
@@ -173,7 +180,7 @@ class RecruiterDashboardView(RecruiterOnlyMixin, View):
             expire_submissions(assessment)
         assessments = assessments.annotate(candidate_count=Count("submissions"))
         return render(request, "pages/recruiter/dashboard.html", {"page_title": "Recruiter dashboard | MindMetric", "assessments": assessments,
-            "credit_balance": recruiter_credits.credit_balance(request.user)})
+            "credit_balance": recruiter_credits.credit_balance(request.user), "potential_available": potential_available(current_tenant(request))})
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -223,7 +230,8 @@ class RecruiterCreateView(RecruiterOnlyMixin, RequiresCreditsMixin, View):
         selected = set(form.data.getlist("modules")) if form.is_bound else set()
         groups = [{**group, "selected": any(m["key"] in selected for m in group["modules"])} for group in form.test_groups]
         return render(request, "pages/recruiter/create.html", {"page_title": "Create assessment | MindMetric", "form": form, "test_groups": groups,
-            "selected_modules": selected, "credit_balance": recruiter_credits.credit_balance(request.user)}, status=status)
+            "selected_modules": selected, "credit_balance": recruiter_credits.credit_balance(request.user),
+            "potential_available": potential_available(current_tenant(request))}, status=status)
 
     def get(self, request):
         form = RecruiterAssessmentForm(tenant=current_tenant(request), initial={"organization": request.user.organization})
@@ -243,6 +251,103 @@ class RecruiterCreateView(RecruiterOnlyMixin, RequiresCreditsMixin, View):
         return self.render_form(request, form, status=400)
 
 
+class PotentialAssessmentForm(RecruiterAssessmentForm):
+    candidate_time_overrides = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={"rows": 3}), max_length=12000,
+        label="Individual timing adjustments (optional)",
+        help_text="One candidate email and total minutes per line, separated by a comma. For example: candidate@example.com, 60. Questions stay the same.",
+    )
+    duration_minutes = forms.IntegerField(
+        min_value=20, max_value=120, initial=40, label="Total time (minutes)",
+        help_text="Allow candidates enough time to understand the unfamiliar rules. Agree accessibility adjustments before sharing.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in ("modules", "difficulty", "questions_per_module"):
+            self.fields.pop(field)
+        self.fields["use_fullscreen"].initial = False
+        self.fields["restrict_clipboard"].initial = False
+
+    def clean_candidate_time_overrides(self):
+        adjustments = {}
+        for line in self.cleaned_data["candidate_time_overrides"].splitlines():
+            if not line.strip():
+                continue
+            try:
+                email, raw_minutes = line.split(",")
+                email = email.strip().casefold()
+                validate_email(email)
+                minutes = int(raw_minutes.strip())
+                if not 20 <= minutes <= 240 or email in adjustments:
+                    raise ValueError
+            except (ValueError, ValidationError):
+                raise forms.ValidationError("Use one unique email and a total time between 20 and 240 minutes per line.")
+            adjustments[email] = minutes
+        if len(adjustments) > 100:
+            raise forms.ValidationError("Enter at most 100 individual timing adjustments.")
+        return adjustments
+
+    def clean(self):
+        data = super().clean()
+        duration = data.get("duration_minutes")
+        adjustments = data.get("candidate_time_overrides", {})
+        if duration and any(minutes < duration for minutes in adjustments.values()):
+            self.add_error("candidate_time_overrides", "Individual timing adjustments cannot shorten the standard duration.")
+        if data.get("allowed_emails") and set(adjustments) - set(data["allowed_emails"]):
+            self.add_error("candidate_time_overrides", "Add each candidate receiving an adjustment to the invitation email list.")
+        return data
+
+
+@method_decorator(never_cache, name="dispatch")
+class RecruiterPotentialCreateView(RecruiterOnlyMixin, RequiresCreditsMixin, View):
+    def render_form(self, request, form, status=200):
+        return render(request, "pages/recruiter/potential_create.html", {
+            "page_title": "Create cognitive potential assessment | MindMetric",
+            "form": form, "domains": POTENTIAL_DOMAINS.values(),
+            "question_total": len(POTENTIAL_DOMAINS) * POTENTIAL_QUESTIONS_PER_DOMAIN,
+        }, status=status)
+
+    def get(self, request):
+        tenant = current_tenant(request)
+        if not potential_available(tenant):
+            raise PermissionDenied("The cognitive potential assessment is not available on this portal.")
+        form = PotentialAssessmentForm(tenant=tenant, initial={"organization": request.user.organization, "title": "Cognitive potential assessment"})
+        return self.render_form(request, form)
+
+    def post(self, request):
+        tenant = current_tenant(request)
+        if not potential_available(tenant):
+            raise PermissionDenied("The cognitive potential assessment is not available on this portal.")
+        form = PotentialAssessmentForm(request.POST, tenant=tenant)
+        if not form.is_valid():
+            return self.render_form(request, form, status=400)
+        # Generate and persist the actual form once. Future generator changes cannot
+        # alter the questions or scoring of candidates invited to this cohort.
+        seed = secrets.token_hex(24)
+        try:
+            questions = build_potential_form(seed)
+        except ValueError:
+            form.add_error(None, "The question bank could not build a complete form. Please try again.")
+            return self.render_form(request, form, status=400)
+        values = dict(form.cleaned_data)
+        days = values.pop("open_days")
+        assessment = RecruiterAssessment.objects.create(
+            tenant=tenant, recruiter=request.user, modules=list(POTENTIAL_DOMAINS),
+            difficulty="mixed", questions_per_module=POTENTIAL_QUESTIONS_PER_DOMAIN,
+            potential_questions=questions, closes_at=timezone.now() + timedelta(days=days), **values,
+        )
+        from .analytics import queue_conversion
+        queue_conversion(request, "recruiter_assessment_created", event_id=f"recruiter-created-{assessment.pk}")
+        messages.success(request, "Cognitive potential assessment created. Share the link with your candidates.")
+        return redirect("pages:recruiter-assessment", assessment_id=assessment.pk)
+
+
+class CandidateTimingForm(forms.Form):
+    email = forms.EmailField(label="Candidate email")
+    minutes = forms.IntegerField(min_value=20, max_value=240, label="Total minutes")
+
+
 @method_decorator(never_cache, name="dispatch")
 class RecruiterAssessmentView(RecruiterOnlyMixin, View):
     def get(self, request, assessment_id):
@@ -251,15 +356,42 @@ class RecruiterAssessmentView(RecruiterOnlyMixin, View):
         submissions = assessment.submissions.select_related("candidate").all()
         share_url = request.build_absolute_uri(reverse("pages:recruiter-invite", args=[assessment.share_token]))
         return render(request, "pages/recruiter/detail.html", {"page_title": f"{assessment.title} | Recruiter", "assessment": assessment, "submissions": submissions, "share_url": share_url,
-            "skills": assessment_skills(assessment), "question_total": assessment_question_total(assessment), "credit_balance": recruiter_credits.credit_balance(request.user)})
+            "skills": assessment_skills(assessment), "question_total": assessment_question_total(assessment), "credit_balance": recruiter_credits.credit_balance(request.user),
+            "timing_form": CandidateTimingForm(initial={"minutes": assessment.duration_minutes})})
 
     def post(self, request, assessment_id):
         assessment = owned_assessment(request, assessment_id)
         action = request.POST.get("action")
+        if action == "adjust_timing" and assessment.potential_questions:
+            return self.adjust_timing(request, assessment)
         if action not in {"close", "open"}:
             return JsonResponse({"detail": "Choose open or close."}, status=400)
         assessment.is_open = action == "open"
         assessment.save(update_fields=["is_open"])
+        return redirect("pages:recruiter-assessment", assessment_id=assessment.pk)
+
+
+    @transaction.atomic
+    def adjust_timing(self, request, assessment):
+        # Candidate starts lock this same assessment row, so changing the allowed
+        # time and starting the timer cannot race with one another.
+        assessment = RecruiterAssessment.objects.select_for_update().get(pk=assessment.pk)
+        form = CandidateTimingForm(request.POST)
+        if form.is_valid():
+            email = form.cleaned_data["email"].casefold()
+            minutes = form.cleaned_data["minutes"]
+            if minutes < assessment.duration_minutes:
+                messages.error(request, "An adjustment cannot shorten the standard duration.")
+            elif assessment.allowed_emails and email not in assessment.allowed_emails:
+                messages.error(request, "That candidate is not on the assessment invitation list.")
+            elif assessment.submissions.filter(candidate__email__iexact=email).exists():
+                messages.error(request, "This candidate has already started. Their timer cannot be changed here.")
+            else:
+                assessment.candidate_time_overrides = {**assessment.candidate_time_overrides, email: minutes}
+                assessment.save(update_fields=["candidate_time_overrides"])
+                messages.success(request, "Candidate timing saved. They will receive the revised duration when they start.")
+        else:
+            messages.error(request, "Enter a valid candidate email and a total time from 20 to 240 minutes.")
         return redirect("pages:recruiter-assessment", assessment_id=assessment.pk)
 
 
@@ -277,6 +409,12 @@ class RecruiterResultView(RecruiterOnlyMixin, TemplateView):
             counts[event["kind"]] = counts.get(event["kind"], 0) + 1
         context.update(page_title="Candidate result | MindMetric", submission=submission, event_counts=counts)
         return context
+
+
+def candidate_duration(assessment, user):
+    if assessment.potential_questions and user.is_authenticated:
+        return assessment.candidate_time_overrides.get(user.email.casefold(), assessment.duration_minutes)
+    return assessment.duration_minutes
 
 
 def candidate_assessment(request, token):
@@ -297,7 +435,8 @@ class RecruiterInviteView(View):
                     submission = RecruiterSubmission.objects.select_for_update().get(pk=submission.pk)
                     finish_submission(submission, "expired")
         return render(request, "pages/recruiter/invite.html", {"page_title": f"{assessment.title} | MindMetric", "assessment": assessment, "submission": submission, "eligible": eligible,
-            "skills": assessment_skills(assessment), "question_total": assessment_question_total(assessment)})
+            "skills": assessment_skills(assessment), "question_total": assessment_question_total(assessment),
+            "candidate_duration": candidate_duration(assessment, request.user)})
 
 
 class CandidateJSONMixin(LoginRequiredMixin):
@@ -321,6 +460,11 @@ def request_data(request):
 
 def candidate_preview(item):
     preview = _serialize_generated_question_for_player(item, False)
+    if item["payload"].get("metadata", {}).get("potential_visual"):
+        prompt = item["payload"]["prompt"]
+        preview.update(context_kind="ccat_spatial", instruction=prompt["instruction"],
+                       question_text=prompt["question"], spatial_stimulus=prompt["stimulus"],
+                       option_visuals=item["payload"]["option_visuals"], reveal_mode="question_only")
     if item["section_type"] == "recruiter_custom":
         preview.update(instruction=item["payload"]["prompt"]["instruction"], question_text=item["payload"]["prompt"]["question"], reveal_mode="question_only")
     # Linked generators use their seed in the internal case ID. Never expose it.
@@ -366,15 +510,16 @@ class RecruiterCandidateStartView(CandidateJSONMixin, View):
                     raise ValueError("This assessment has reached its candidate limit.")
                 # Each new candidate start uses one of the recruiter's credits (resumes are free).
                 credit_lot = recruiter_credits.consume_credit(assessment.recruiter)
-                questions = deepcopy(assessment.custom_questions)
+                questions = deepcopy(assessment.potential_questions or assessment.custom_questions)
                 seed = secrets.token_hex(24)
                 for key in assessment.modules:
                     if not tenant_allows_assessment(assessment.tenant, get_module_meta(key)["assessment_type"]):
                         raise PermissionDenied("A skill in this assessment is no longer available.")
-                    questions.extend(_build_question_batch(seed, key, "recruitment", assessment.questions_per_module, assessment.difficulty))
+                    if not assessment.potential_questions:
+                        questions.extend(_build_question_batch(seed, key, "recruitment", assessment.questions_per_module, assessment.difficulty))
                 now = timezone.now()
                 submission = RecruiterSubmission.objects.create(assessment=assessment, candidate=request.user, questions=questions, total_questions=len(questions), started_at=now,
-                    deadline_at=now + timedelta(minutes=assessment.duration_minutes), last_seen_at=now, consented_at=now, credit_lot=credit_lot)
+                    deadline_at=now + timedelta(minutes=candidate_duration(assessment, request.user)), last_seen_at=now, consented_at=now, credit_lot=credit_lot)
                 return JsonResponse(submission_payload(submission), status=201)
         except (ValueError, TypeError, KeyError, recruiter_credits.RecruiterCreditError) as exc:
             return JsonResponse({"detail": str(exc)}, status=400)
