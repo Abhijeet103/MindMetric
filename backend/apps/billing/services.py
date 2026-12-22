@@ -346,7 +346,7 @@ def activate_subscription_from_paypal_order(order_payload: dict) -> Subscription
 
     # An order can be COMPLETED while its capture is still PENDING (e.g. under
     # review), so access depends on the capture itself having settled.
-    _completed_paypal_capture(purchase_units[0])
+    capture = _completed_paypal_capture(purchase_units[0])
     metadata = _parse_paypal_custom_id(purchase_units[0].get("custom_id"))
     try:
         user = User.objects.get(pk=int(metadata["user_id"]))
@@ -359,13 +359,18 @@ def activate_subscription_from_paypal_order(order_payload: dict) -> Subscription
     if not provider_subscription_id:
         raise BillingWebhookError("PayPal order payload is missing an order id.")
 
-    return _activate_subscription(
+    subscription = _activate_subscription(
         user=user,
         plan_code=metadata["plan_code"],
         provider="paypal",
         provider_subscription_id=provider_subscription_id,
         provider_customer_id=provider_customer_id,
     )
+
+    from backend.apps.pages.analytics import record_payment_conversion
+    amount = capture.get("amount") or {}
+    record_payment_conversion(subscription, amount.get("value"), amount.get("currency_code"))
+    return subscription
 
 
 def verify_paypal_webhook(*, headers: dict[str, str], event_payload: dict) -> bool:
@@ -962,13 +967,22 @@ def activate_subscription_from_checkout(session_payload: dict) -> Subscription:
     except User.DoesNotExist as exc:
         raise BillingWebhookError(f"User {user_id} not found for Stripe checkout session.") from exc
 
-    return _activate_subscription(
+    subscription = _activate_subscription(
         user=user,
         plan_code=plan_code,
         provider="stripe",
         provider_subscription_id=session_payload["id"],
         provider_customer_id=session_payload.get("customer") or "",
     )
+
+    if session_payload.get("payment_status") == "paid":
+        from backend.apps.pages.analytics import record_payment_conversion
+        currency = str(session_payload.get("currency") or "").upper()
+        amount = session_payload.get("amount_total")
+        if amount is not None:
+            amount = Decimal(str(amount)) / 100
+        record_payment_conversion(subscription, amount, currency)
+    return subscription
 
 
 def verify_razorpay_payment_signature(*, order_id: str, payment_id: str, signature: str) -> None:
@@ -1003,13 +1017,19 @@ def activate_subscription_from_razorpay_payment(payment_payload: dict) -> Subscr
         )
     except Subscription.DoesNotExist as exc:
         raise BillingWebhookError("No MindMetric checkout exists for this Razorpay order.") from exc
-    return _activate_subscription(
+    subscription = _activate_subscription(
         user=pending.user,
         plan_code=pending.plan_code,
         provider="razorpay",
         provider_subscription_id=order_id,
         provider_customer_id=payment_id,
     )
+
+    from backend.apps.pages.analytics import record_payment_conversion
+    currency = payment_payload.get("currency", "")
+    amount = payment_payload.get("amount")
+    record_payment_conversion(subscription, Decimal(str(amount)) / 100 if amount is not None else None, currency)
+    return subscription
 
 
 def construct_stripe_event(payload: bytes, signature: str):

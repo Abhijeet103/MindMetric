@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.contrib import admin
+from django.conf import settings
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from django.views.generic import TemplateView
@@ -12,6 +13,14 @@ from backend.apps.billing.views import PayPalWebhookView
 admin.site.site_header = "MindMetric Admin"
 admin.site.site_title = "MindMetric"
 admin.site.index_title = "MindMetric Administration"
+
+
+def public_sitemap(request):
+    from backend.apps.tenants.utils import get_default_tenant
+    tenant = getattr(request, "tenant", None)
+    if tenant is not None and tenant.slug != settings.DEFAULT_TENANT_SLUG:
+        tenant = get_default_tenant()
+    return sitemap(request, sitemaps={"public": PublicPageSitemap(tenant)})
 
 
 urlpatterns = [
@@ -29,8 +38,7 @@ urlpatterns = [
     ),
     path(
         "sitemap.xml",
-        sitemap,
-        {"sitemaps": {"public": PublicPageSitemap}},
+        public_sitemap,
         name="sitemap",
     ),
     path("", include("backend.apps.pages.urls")),

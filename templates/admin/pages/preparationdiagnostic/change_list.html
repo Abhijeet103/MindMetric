@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+<section aria-labelledby="growth-title" style="margin-bottom: 24px;">
+    <h2 id="growth-title">Product activity — last 28 days</h2>
+    <p>Counts from application records, independent of analytics consent. Users can appear in multiple stages.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0;">
+        {% for item in growth_metrics %}<article style="border:1px solid var(--hairline-color);padding:14px;border-radius:6px;"><span>{{ item.label }}</span><div style="font-size:24px;font-weight:600;margin-top:8px;">{{ item.count }}</div></article>{% endfor %}
+    </div>
+</section>
+{{ block.super }}
+{% endblock %}

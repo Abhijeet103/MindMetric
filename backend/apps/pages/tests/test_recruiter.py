@@ -27,7 +27,7 @@ class RecruiterFlowTests(TestCase):
         self.client.force_login(self.owner)
         self.dashboard = reverse("pages:recruiter-dashboard")
         self.create = reverse("pages:recruiter-create")
-        self.data = {"title": "Graduate screening", "organization": "Example hiring", "role_title": "Analyst", "modules": ["sjt_workplace", "work_simulation", "verbal_passages"], "difficulty": "medium", "questions_per_module": 4, "duration_minutes": 10, "open_days": 7, "max_candidates": 10, "allowed_emails": "", "instructions": "Work independently."}
+        self.data = {"title": "Graduate screening", "organization": "Example hiring", "role_title": "Analyst", "modules": ["sjt_workplace", "work_simulation", "verbal_passages"], "difficulty": "medium", "questions_per_module": 4, "duration_minutes": 10, "open_days": 7, "max_candidates": 10, "allowed_emails": "", "instructions": "Work independently.", "monitor_focus": "on", "use_fullscreen": "on", "restrict_clipboard": "on"}
 
     def make_assessment(self, **changes):
         data = {**self.data, **changes}
@@ -46,6 +46,22 @@ class RecruiterFlowTests(TestCase):
             submission.refresh_from_db()
             data["revision"] = submission.answer_revision + 1
         return (client or self.client).post(reverse("pages:recruiter-candidate-session", args=[submission.pk]), json.dumps(data), content_type="application/json", **self.host)
+
+    def test_monitoring_options_are_saved_and_disabled_events_are_ignored(self):
+        assessment = self.make_assessment(monitor_focus="", use_fullscreen="", restrict_clipboard="")
+        self.assertFalse(assessment.monitor_focus)
+        self.assertFalse(assessment.use_fullscreen)
+        self.assertFalse(assessment.restrict_clipboard)
+        result = self.start(assessment)
+        self.assertEqual(result.json()["monitoring"], {"monitor_focus": False, "use_fullscreen": False, "restrict_clipboard": False})
+        submission = RecruiterSubmission.objects.get(pk=result.json()["id"])
+        response = self.post_session(submission, {"events": ["tab_hidden", "window_blur", "fullscreen_exit", "fullscreen_unavailable", "paste_attempt", "copy_attempt"]})
+        self.assertEqual(response.status_code, 200)
+        submission.refresh_from_db()
+        self.assertEqual(submission.monitoring_events, [])
+        invite = self.client.get(reverse("pages:recruiter-invite", args=[assessment.share_token]), **self.host)
+        self.assertContains(invite, 'data-use-fullscreen="false"')
+        self.assertNotContains(invite, "Copy/paste is blocked")
 
     def test_signup_role_is_separate_from_subscription_and_admin(self):
         form = CustomSignupForm({"first_name": "Recruiter", "account_type": "recruiter"})

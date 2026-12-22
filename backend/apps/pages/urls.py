@@ -1,6 +1,7 @@
 from backend.apps.assessments.learning_views import WorkshopPageView, WorkshopPeerReviewView
 from django.urls import path
 
+from .diagnostic import DiagnosticSetupView, DiagnosticSessionView, DiagnosticPlanView
 from .catalog_api import practice_catalog, public_reads
 from .recruiter import (
     RecruiterDashboardView, RecruiterCreditsView, RecruiterCreateView, RecruiterAssessmentView, RecruiterResultView,
@@ -60,6 +61,9 @@ urlpatterns = [
     path("practice/peer-review/<str:token>/", WorkshopPeerReviewView.as_view(), name="workshop-peer-review"),
     path("practice/<slug:assessment_slug>/workshop/", WorkshopPageView.as_view(), name="assessment-workshop"),
     path("", HomePageView.as_view(), name="home"),
+    path("diagnostic/", DiagnosticSetupView.as_view(), name="diagnostic-setup"),
+    path("diagnostic/<uuid:diagnostic_id>/", DiagnosticSessionView.as_view(), name="diagnostic-session"),
+    path("diagnostic/<uuid:diagnostic_id>/plan/", DiagnosticPlanView.as_view(), name="diagnostic-plan"),
     path("pricing/", PricingPageView.as_view(), name="pricing"),
     path("contact-sales/", ContactInquiryCreateView.as_view(), name="contact-sales"),
     path("suggest-test/", TestSuggestionCreateView.as_view(), name="suggest-test"),

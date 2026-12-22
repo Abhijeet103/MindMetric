@@ -6,6 +6,7 @@
     <h1 class="section-title">Choose the test in your application</h1>
     <p class="section-copy">Every test has free practice questions you can try right now. Create a free account to take a timed full test and save your progress. All questions are original, and MindMetric is not affiliated with any test publisher.</p>
 
+    <p class="diagnostic-cta"><a class="button-secondary" href="{% url 'pages:diagnostic-setup' %}">Get a free diagnostic and preparation plan</a></p>
     <div class="practice-card-grid practice-assessment-grid">
         {% for assessment in assessments %}
             {% if assessment.visibility_state == "accessible" %}

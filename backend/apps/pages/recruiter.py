@@ -54,6 +54,10 @@ class RecruiterAssessmentForm(forms.Form):
     max_candidates = forms.IntegerField(min_value=1, max_value=500, initial=100, label="Maximum candidates")
     allowed_emails = forms.CharField(max_length=5000, required=False, widget=forms.Textarea(attrs={"rows": 3}), label="Restrict to these candidate emails (optional)", help_text="One email per line, or comma-separated. Leave blank to allow signed-in students with the link.")
 
+    monitor_focus = forms.BooleanField(required=False, initial=True, label="Monitor tab and focus changes", help_text="Log when candidates leave the assessment tab or window.")
+    use_fullscreen = forms.BooleanField(required=False, initial=True, label="Use fullscreen mode", help_text="Ask candidates to enter fullscreen and log exits or browser limitations.")
+    restrict_clipboard = forms.BooleanField(required=False, initial=True, label="Restrict copy and paste", help_text="Block copy/paste in the assessment and log attempts.")
+
     def __init__(self, *args, tenant, **kwargs):
         super().__init__(*args, **kwargs)
         self.test_groups = available_test_groups(tenant)
@@ -232,6 +236,8 @@ class RecruiterCreateView(RecruiterOnlyMixin, RequiresCreditsMixin, View):
             values = dict(form.cleaned_data)
             days = values.pop("open_days")
             assessment = RecruiterAssessment.objects.create(tenant=tenant, recruiter=request.user, closes_at=timezone.now() + timedelta(days=days), **values)
+            from .analytics import queue_conversion
+            queue_conversion(request, "recruiter_assessment_created", event_id=f"recruiter-created-{assessment.pk}")
             messages.success(request, "Assessment created. Copy the link below to share it with candidates.")
             return redirect("pages:recruiter-assessment", assessment_id=assessment.pk)
         return self.render_form(request, form, status=400)
@@ -325,7 +331,8 @@ def candidate_preview(item):
 
 def submission_payload(submission):
     result = {"id": str(submission.pk), "status": submission.status, "deadline": submission.deadline_at.isoformat(), "server_now": timezone.now().isoformat(),
-        "url": reverse("pages:recruiter-candidate-session", args=[submission.pk])}
+        "url": reverse("pages:recruiter-candidate-session", args=[submission.pk]),
+        "monitoring": {key: getattr(submission.assessment, key) for key in ("monitor_focus", "use_fullscreen", "restrict_clipboard")}}
     if submission.status == "active":
         result["questions"] = [candidate_preview(item) for item in submission.questions]
         result["answers"] = submission.answers
@@ -414,7 +421,14 @@ class RecruiterCandidateSessionView(CandidateJSONMixin, View):
                     raise ValueError("Invalid monitoring event.")
                 if type(data.get("submit", False)) is not bool:
                     raise ValueError("Invalid submission action.")
-                records = [{"kind": kind, "at": now.isoformat(), "source": "browser"} for kind in events]
+                enabled_events = set()
+                if submission.assessment.monitor_focus:
+                    enabled_events.update({"tab_hidden", "window_blur"})
+                if submission.assessment.use_fullscreen:
+                    enabled_events.update({"fullscreen_exit", "fullscreen_unavailable"})
+                if submission.assessment.restrict_clipboard:
+                    enabled_events.update({"copy_attempt", "paste_attempt"})
+                records = [{"kind": kind, "at": now.isoformat(), "source": "browser"} for kind in events if kind in enabled_events]
                 if now - submission.last_seen_at > timedelta(seconds=40):
                     records.append({"kind": "connection_gap", "at": now.isoformat(), "source": "server", "seconds": int((now-submission.last_seen_at).total_seconds())})
                 if valid and revision > submission.answer_revision:

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="content-section diagnostic-wrap" aria-labelledby="plan-title">
+    <div class="diagnostic-session-heading"><div><p class="muted">{{ assessment.title }} · Assessment date {{ diagnostic.due_date|date:"j M Y" }}</p><h1 class="section-title" id="plan-title">Your preparation plan</h1></div><a class="button-secondary" href="{% url 'pages:diagnostic-setup' %}?assessment={{ diagnostic.assessment_type }}">Retake diagnostic</a></div>
+    <div class="diagnostic-result-grid">
+        <article class="card diagnostic-score"><span class="muted">Diagnostic score</span><strong class="mono">{{ correct }} / {{ total }}</strong><p>Correct answers across the short skills check. This is an indicative practice score, with unanswered questions counted as missed.</p>{% if next_day %}<div class="diagnostic-next"><span class="muted">Next recommended session</span><h2>{{ next_day.title }}</h2><p>{{ next_day.detail }}</p><a class="button" href="{{ next_day.url }}">Continue preparation</a></div>{% endif %}</article>
+        <article class="card diagnostic-skills"><h2>Skills to focus on</h2><p class="muted">Your lower-scoring modules appear first.</p>
+            {% for score in scores %}<div class="diagnostic-skill"><div><strong>{{ score.title }}</strong><span class="muted">{{ score.answered }} answered{% if score.latest %} · latest timed practice {{ score.latest.correct }}/{{ score.latest.total }}{% endif %}</span></div><progress value="{{ score.correct }}" max="{{ score.total }}" aria-label="{{ score.title }} correct answers"></progress><strong class="mono">{{ score.correct }}/{{ score.total }}</strong></div>{% endfor %}
+        </article>
+    </div>
+    {% if not request.user.is_authenticated %}<article class="card diagnostic-save"><div><h2>Keep your plan for test day</h2><p class="muted">Create a free account or sign in to access this plan from your dashboard and save your practice progress.</p></div><a class="button" href="{% url 'pages:login' %}?next={{ request.path|urlencode }}">Save my plan</a></article>{% endif %}
+    {% if review %}<details class="card diagnostic-review top-gap"><summary>Review your missed answers ({{ review|length }})</summary>{% for item in review %}<article><strong>{{ item.module }}</strong><p>{{ item.question }}</p><p>Your answer: {{ item.answer }} · Correct answer: {{ item.correct }}</p><p class="muted">{{ item.explanation }}</p></article>{% endfor %}</details>{% endif %}
+    <h2 class="section-title top-gap">What to do each day</h2>
+    <div class="diagnostic-days">
+        {% for day in days %}<article class="card diagnostic-day{% if day.done %} is-done{% endif %}"><div><span class="muted">{{ day.date|date:"D, j M" }}</span><h3>{{ day.title }}</h3><p>{{ day.detail }}</p></div><div class="diagnostic-day-actions"><a href="{{ day.url }}" class="button{% if day.done %}-secondary{% endif %}">Start practice</a><form method="post">{% csrf_token %}<input type="hidden" name="day" value="{{ day.key }}"><button type="submit" class="button-secondary" aria-pressed="{{ day.done|yesno:'true,false' }}">{% if day.done %}✓ Done{% else %}Mark done{% endif %}</button></form></div></article>{% empty %}<article class="card diagnostic-day"><p>Your assessment date has passed. Take a new diagnostic to get a fresh plan.</p><a class="button" href="{% url 'pages:diagnostic-setup' %}?assessment={{ diagnostic.assessment_type }}">Get a fresh plan</a></article>{% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -25,6 +25,7 @@
                 {{ home_finder|json_script:"landing-finder-data" }}
             </form>
             <p class="landing-trust-line">Free to start. Never auto-renews.</p>
+            <a class="button-secondary diagnostic-cta" href="{% url 'pages:diagnostic-setup' %}">Take the free 5-minute diagnostic</a>
 
             {% if home_tests %}
             <nav class="landing-tests" aria-labelledby="landing-tests-label">

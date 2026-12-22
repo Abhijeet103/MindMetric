@@ -152,6 +152,8 @@ class RecruiterImportPreviewView(RecruiterOnlyMixin, RequiresCreditsMixin, View)
                 # Discard unrelated workbook cells after explicit publication.
                 draft.sheets = []
                 draft.save(update_fields=["assessment", "sheets"])
+                from .analytics import queue_conversion
+                queue_conversion(request, "recruiter_assessment_created", event_id=f"recruiter-created-{assessment.pk}")
                 messages.success(request, "Custom assessment created from your spreadsheet. Copy the link to share it with students.")
                 return redirect("pages:recruiter-assessment", assessment_id=assessment.pk)
         return render(request, "pages/recruiter/import_preview.html", self.context(request, draft, form), status=400)

@@ -12,6 +12,7 @@
         <p class="muted">{{ question_total }} questions · {{ assessment.duration_minutes }} minutes · {% if assessment.custom_questions %}Custom questions{% else %}{{ assessment.get_difficulty_display|default:assessment.difficulty }}{% endif %} · {{ assessment.max_candidates }} candidate limit</p>
         <p class="muted">New starts accepted until {{ assessment.closes_at|date:"j M Y H:i T" }}. Closing new starts lets active candidates finish.</p>
         <p>Skills: {{ skills|join:", " }}</p>
+        <p class="muted">Proctoring: tab/focus monitoring {{ assessment.monitor_focus|yesno:"on,off" }} · Fullscreen {{ assessment.use_fullscreen|yesno:"on,off" }} · Copy/paste restrictions {{ assessment.restrict_clipboard|yesno:"on,off" }}. AI detection unavailable.</p>
         {% if assessment.allowed_emails %}<details><summary>Restricted to {{ assessment.allowed_emails|length }} email address{{ assessment.allowed_emails|length|pluralize }}</summary><ul>{% for email in assessment.allowed_emails %}<li>{{ email }}</li>{% endfor %}</ul></details>{% else %}<p class="muted">Any signed-in candidate with this link can start, up to the candidate limit.</p>{% endif %}
     </article>
     <article class="card recruiter-panel"><h2>Candidate results</h2>

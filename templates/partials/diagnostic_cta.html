@@ -1,0 +1,6 @@
+{% if assessment_slug == 'prepgia' or assessment_slug == 'ccat' or assessment_slug == 'shl_verify' or assessment_slug == 'watson_glaser' %}
+<article class="card diagnostic-save diagnostic-cta">
+    <div><h2>Find your weak areas in five minutes</h2><p class="muted">Get a free diagnostic score and an assessment-date study plan{% if ui_lang and ui_lang != 'en' %} (in English){% endif %}.</p></div>
+    <a class="button-secondary" href="{% url 'pages:diagnostic-setup' %}?assessment={{ assessment_slug }}">Start free diagnostic</a>
+</article>
+{% endif %}

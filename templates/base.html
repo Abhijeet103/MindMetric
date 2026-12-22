@@ -35,21 +35,14 @@
             document.documentElement.setAttribute("data-theme", theme);
         })();
     </script>
-    <link rel="stylesheet" href="{% static 'css/site.css' %}?v=20261119-login">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}?v=20261222-diagnostic">
     <link rel="icon" type="image/png" sizes="48x48" href="{% static 'favicons/favicon-48x48.png' %}">
     <link rel="icon" type="image/svg+xml" href="{% static 'favicons/favicon.svg' %}">
     <link rel="shortcut icon" href="{% static 'favicons/favicon.ico' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'favicons/apple-touch-icon.png' %}">
     <link rel="manifest" href="{% static 'favicons/site.webmanifest' %}">
     <meta name="theme-color" content="#0f5c4c" data-theme-color>
-    {% if google_analytics_measurement_id %}
-        <script
-            src="{% static 'js/google-analytics.js' %}"
-            data-measurement-id="{{ google_analytics_measurement_id }}"
-            data-tenant-slug="{{ google_analytics_tenant_slug }}"
-            defer
-        ></script>
-    {% endif %}
+    {% include "partials/analytics_head.html" %}
 </head>
 <body data-role="{{ request.effective_role }}" data-view-name="{{ request.resolver_match.view_name|default:'' }}">
     <div class="page-shell">
@@ -198,18 +191,7 @@
         </footer>
     </div>
     {% include "partials/feedback_modal.html" %}
-    {% if google_analytics_measurement_id %}
-        <aside class="analytics-consent" data-analytics-consent hidden aria-labelledby="analytics-consent-title">
-            <div class="analytics-consent-copy">
-                <strong id="analytics-consent-title">Help us improve MindMetric</strong>
-                <p>Allow anonymous usage analytics so we can understand which practice tools are most useful. We do not send your answers or email address.</p>
-            </div>
-            <div class="analytics-consent-actions">
-                <button type="button" class="button button-secondary" data-analytics-reject>Not now</button>
-                <button type="button" class="button" data-analytics-accept>Allow analytics</button>
-            </div>
-        </aside>
-    {% endif %}
+    {% include "partials/analytics_consent.html" %}
     <script src="{% static 'js/site.js' %}"></script>
     {% block extra_scripts %}{% endblock %}
     {% include "partials/gia_guide.html" %}

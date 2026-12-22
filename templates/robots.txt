@@ -18,6 +18,9 @@ Disallow: /dashboard/
 Disallow: /subscription/
 Disallow: /results/
 Disallow: /applications/
+Disallow: /recruiter/
+Disallow: /assess/
+Disallow: /diagnostic/*/
 
 # Live tests and test sessions (the practice pages that link to them stay crawlable)
 Disallow: /full-test/

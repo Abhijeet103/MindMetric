@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<section class="content-section diagnostic-wrap" aria-labelledby="diagnostic-title">
+    <div class="diagnostic-session-heading">
+        <div><p class="muted">{{ module_title }}</p><h1 id="diagnostic-title" class="section-title">Question {{ position }} of {{ total }}</h1></div>
+        <strong class="diagnostic-timer mono" data-diagnostic-timer data-seconds="{{ remaining }}" aria-label="Time remaining"></strong>
+    </div>
+    <progress class="diagnostic-progress" value="{{ position|add:'-1' }}" max="{{ total }}" aria-label="Diagnostic progress"></progress>
+    {{ question|json_script:"diagnostic-question" }}
+    <form method="post" class="card diagnostic-question" data-diagnostic-form>
+        {% csrf_token %}
+        <input type="hidden" name="position" value="{{ position }}">
+        <div data-diagnostic-context class="test-context"></div>
+        <h2 data-diagnostic-question>{{ question.question_text }}</h2>
+        <div class="answer-options" data-diagnostic-options>
+            {% for option in question.options %}<button type="submit" name="answer" value="{{ option }}" class="answer-option">{{ option }}</button>{% endfor %}
+        </div>
+        <div class="diagnostic-question-actions"><button type="submit" class="button-secondary" name="skip" value="1">Skip question</button><button type="submit" name="finish" value="1" class="button-secondary" data-diagnostic-finish>Finish and see results</button></div>
+    </form>
+    <p class="muted">This is a short skills check using original practice questions. Your score will help prioritize your study plan.</p>
+</section>
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/diagnostic.js' %}"></script>{% endblock %}

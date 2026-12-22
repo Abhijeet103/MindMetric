@@ -3,8 +3,11 @@
 
 {% block content %}
 <section class="content-section">
+    <h1 class="section-title">{{ assessment.title }}{% if not ui_lang or ui_lang == "en" %} Practice Test{% endif %}</h1>
+    <p class="section-copy">{{ assessment.description }}</p>
     {% include "partials/assessment_guide_popover.html" %}
     {% include "partials/language_switch.html" %}
+    {% include "partials/diagnostic_cta.html" %}
 
     {% if real_test_facts %}
         <aside class="test-facts" aria-label="{% t 'About the real test' %}">
@@ -57,7 +60,7 @@
     </article>
     {% endif %}
     <div class="practice-section-header top-gap"{% if assessment_slug == "prepgia" %} id="gia-practice-modules"{% elif assessment_slug == "ccat" %} id="ccat-practice-modules"{% endif %}>
-        <h1 class="section-title practice-sections-title">{{ assessment.title }} {{ assessment.module_label }}</h1>
+        <h2 class="section-title practice-sections-title">{{ assessment.title }} {{ assessment.module_label }}</h2>
         <p class="practice-started-summary">{% t "{n} of {total} modules started" n=sections_started total=sections_total %}</p>
     </div>
 
@@ -99,7 +102,8 @@
                     <span class="practice-status-chip {{ section.status_class }}">{{ section.status_label }}</span>
                 </div>
 
-                <h2 class="practice-card-title">{{ section.title }}</h2>
+                <h3 class="practice-card-title">{{ section.title }}</h3>
+                <p class="muted">{{ section.description }}</p>
 
                 <div class="practice-card-meta">
                     <span>

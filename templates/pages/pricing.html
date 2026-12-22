@@ -58,13 +58,13 @@
                 {% if request.user.is_authenticated and plan.show_action %}
                     <div class="pricing-plan-actions">
                         {% if paypal_enabled and plan.currency != "INR" %}
-                        <form method="post" action="{% url 'billing-paypal-checkout' plan.code %}" data-show-loader class="pricing-plan-action">
+                        <form method="post" action="{% url 'billing-paypal-checkout' plan.code %}" data-show-loader data-analytics-checkout="{{ plan.code }}" class="pricing-plan-action">
                             {% csrf_token %}
                             <button type="submit" class="button pricing-plan-button" {% if plan.is_disabled %}disabled{% endif %}>{% if plan.is_current %}Current plan{% else %}Buy now{% endif %}</button>
                         </form>
                         {% endif %}
                         {% if razorpay_enabled %}
-                        <form method="post" action="{% url 'billing-razorpay-checkout' plan.code %}" data-razorpay-checkout data-razorpay-verify-url="{% url 'billing-razorpay-verify' %}" class="pricing-plan-action">
+                        <form method="post" action="{% url 'billing-razorpay-checkout' plan.code %}" data-razorpay-checkout data-razorpay-verify-url="{% url 'billing-razorpay-verify' %}" data-analytics-checkout="{{ plan.code }}" class="pricing-plan-action">
                             {% csrf_token %}
                             <button type="submit" class="{% if plan.is_current %}button-secondary button-disabled{% else %}button{% endif %} pricing-plan-button" {% if plan.is_current %}disabled{% endif %}>
                                 {% if plan.is_current %}Current plan{% else %}Buy now securely{% endif %}
@@ -72,7 +72,7 @@
                         </form>
                         {% endif %}
                         {% if stripe_enabled %}
-                            <form method="post" action="{% url 'billing-checkout' plan.code %}" class="pricing-plan-action" data-show-loader>
+                            <form method="post" action="{% url 'billing-checkout' plan.code %}" data-analytics-checkout="{{ plan.code }}" class="pricing-plan-action" data-show-loader>
                                 {% csrf_token %}
                                 <button type="submit" class="button-secondary pricing-plan-button">
                                     {% if plan.is_current %}Current plan{% else %}{{ plan.button_label }}{% endif %}

@@ -7,7 +7,7 @@ from urllib.parse import urlparse, urlunparse
 from django.conf import settings
 from django.urls import reverse
 
-from backend.apps.assessments.config import ASSESSMENT_CCAT, ASSESSMENT_PREPGIA
+from backend.apps.assessments.config import ASSESSMENT_CCAT, ASSESSMENT_PREPGIA, PRACTICE_TRACK_LIBRARY
 from backend.apps.pages.guides import (
     resolve_assessment_guide,
     resolve_module_guide,
@@ -15,6 +15,10 @@ from backend.apps.pages.guides import (
 
 INDEXABLE_VIEWS = {
     "pages:home",
+    "blog-index",
+    "blog-perceptual-speed-practice",
+    "blog-timed-numerical-reasoning",
+    "pages:diagnostic-setup",
     "pages:pricing",
     "pages:practice",
     "pages:assessment-practice",
@@ -142,6 +146,22 @@ def module_seo_metadata(
     )
 
 
+def public_assessment_types(tenant=None):
+    """Only publicly enabled catalog entries should appear in the XML sitemap."""
+    from backend.apps.assessments.models import AssessmentTrack, PracticeTrackVisibility
+    from backend.apps.tenants.services import tenant_allows_assessment
+
+    overrides = {}
+    if tenant is not None:
+        for track in AssessmentTrack.objects.filter(tenant=tenant, is_active=True):
+            overrides[track.assessment_type] = track.visibility_state
+        for track in AssessmentTrack.objects.filter(tenant__isnull=True, is_active=True):
+            overrides.setdefault(track.assessment_type, track.visibility_state)
+    return {key for key, track in PRACTICE_TRACK_LIBRARY.items()
+            if track.get("route_enabled") and tenant_allows_assessment(tenant, key)
+            and overrides.get(key, track.get("default_visibility_state")) == PracticeTrackVisibility.ACCESSIBLE}
+
+
 def canonical_site_url() -> str:
     configured_url = settings.SITE_URL.rstrip("/")
     parsed = urlparse(configured_url)
@@ -170,6 +190,21 @@ def seo_context(request):
     canonical_url = f"{site_url}{_canonical_path(request)}"
     view_name = request.resolver_match.view_name if request.resolver_match else ""
     robots_content = "index,follow" if view_name in INDEXABLE_VIEWS else "noindex,nofollow"
+    if view_name == "pages:company-lookup" and (request.GET.get("q") or request.GET.get("company")):
+        robots_content = "noindex,follow"
+    # Tenant-specific duplicates must not compete with the public apex site.
+    tenant = getattr(request, "tenant", None)
+    if tenant is not None and getattr(tenant, "slug", settings.DEFAULT_TENANT_SLUG) != settings.DEFAULT_TENANT_SLUG:
+        robots_content = "noindex,nofollow"
+    elif tenant is not None and getattr(tenant, "pk", None) and view_name in {"pages:assessment-practice", "pages:assessment-section-detail"}:
+        assessment_type = request.resolver_match.kwargs.get("assessment_slug")
+        if assessment_type not in public_assessment_types(tenant):
+            robots_content = "noindex,follow"
+    analytics_enabled = settings.IS_PRODUCTION and GA4_MEASUREMENT_ID_PATTERN.fullmatch(settings.GOOGLE_ANALYTICS_MEASUREMENT_ID)
+    conversion_events = []
+    if analytics_enabled and not request.headers.get("HX-Request"):
+        from .analytics import payment_events, take_conversions
+        conversion_events = take_conversions(request) + payment_events(request)
 
     graph = [
         {
@@ -400,6 +435,7 @@ def seo_context(request):
 
     return {
         "seo_canonical_url": canonical_url,
+        "analytics_conversion_events": conversion_events,
         "seo_robots_content": robots_content,
         "seo_social_image_url": (
             f"{site_url}/static/favicons/android-chrome-512x512.png"

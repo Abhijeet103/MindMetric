@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block content %}
-<section class="content-section recruiter-shell" id="candidate-assessment" data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
+<section class="content-section recruiter-shell" id="candidate-assessment" data-monitor-focus="{{ assessment.monitor_focus|yesno:'true,false' }}" data-use-fullscreen="{{ assessment.use_fullscreen|yesno:'true,false' }}" data-restrict-clipboard="{{ assessment.restrict_clipboard|yesno:'true,false' }}" data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
     <div id="candidate-intro"><span class="eyebrow">Candidate assessment</span><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</p>
     <article class="card recruiter-panel"><p>{{ question_total }} questions · {{ assessment.duration_minutes }} minutes · One attempt per account</p><p>Skills: {{ skills|join:", " }}</p>{% if assessment.instructions %}<p class="recruiter-instructions">{{ assessment.instructions }}</p>{% endif %}
     {% if submission and submission.status != 'active' %}<h2>Assessment received</h2><p>Your assessment is {{ submission.get_status_display|lower }}. Your recruiter can review the results. You cannot restart this attempt.</p>
@@ -12,16 +12,16 @@
     {% else %}
         <h2>Before you {% if submission %}resume{% else %}start{% endif %}</h2>
         <p>Complete the assessment independently. The timer continues if you refresh or disconnect. Answers save as you work; answers received after the server deadline are not accepted.</p>
-        <p><strong>Browser monitoring:</strong> tab changes, window focus changes, fullscreen exits and copy/paste attempts are logged, with connection gaps. Your recruiter receives your name, email, answers, scores and monitoring log. No webcam, microphone or screen recording is collected.</p>
+        <p><strong>Browser monitoring:</strong> {% if assessment.monitor_focus %}Tab and window focus changes are logged. {% endif %}{% if assessment.use_fullscreen %}Fullscreen is requested; exits and browser limitations are logged. {% endif %}{% if assessment.restrict_clipboard %}Copy/paste is blocked and attempts are logged. {% endif %}Connection gaps are logged. Your recruiter receives your name, email, answers, scores and monitoring log. No webcam, microphone or screen recording is collected.</p>
         <p class="muted">If you need adjustments, contact the recruiter before starting. Flags require review and do not automatically disqualify you.</p>
         <label class="form-check"><input type="checkbox" id="candidate-consent"> I understand the monitoring and agree to share my assessment with {{ assessment.organization }}.</label>
-        <button class="button" type="button" id="candidate-start">{% if submission %}Resume assessment{% else %}Enter fullscreen and start{% endif %}</button>
+        <button class="button" type="button" id="candidate-start">{% if submission %}Resume assessment{% else %}{% if assessment.use_fullscreen %}Enter fullscreen and start{% else %}Start assessment{% endif %}{% endif %}</button>
     {% endif %}
     </article></div>
     <div id="candidate-runner" class="card recruiter-panel" hidden tabindex="-1">
         <div class="recruiter-toolbar"><strong id="candidate-progress"></strong><strong id="candidate-timer" role="timer"></strong></div>
-        <p class="muted">Browser monitoring active · Your timer continues during interruptions.</p>
-        <button type="button" class="button-secondary button-small" id="candidate-fullscreen">Return to fullscreen</button>
+        <p class="muted">Your timer continues during interruptions. Connection gaps are logged.</p>
+        <button type="button" class="button-secondary button-small" id="candidate-fullscreen"{% if not assessment.use_fullscreen %} hidden{% endif %}>Return to fullscreen</button>
         <nav id="candidate-question-nav" class="practice-levels" aria-label="Assessment questions"></nav>
         <div id="candidate-context" class="recruiter-instructions"></div>
         <div id="candidate-question-shell"><h2 id="candidate-question"></h2></div>
@@ -35,4 +35,4 @@
     <noscript><p>JavaScript is required for the monitored assessment.</p></noscript>
 </section>
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/recruiter-candidate.js' %}?v=1" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/recruiter-candidate.js' %}?v=2" defer></script>{% endblock %}

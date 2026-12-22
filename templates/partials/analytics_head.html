@@ -1,0 +1,5 @@
+{% load static %}
+{% if google_analytics_measurement_id %}
+    {{ analytics_conversion_events|json_script:"analytics-conversion-events" }}
+    <script src="{% static 'js/google-analytics.js' %}?v=20261222" data-measurement-id="{{ google_analytics_measurement_id }}" data-tenant-slug="{{ google_analytics_tenant_slug }}" defer></script>
+{% endif %}

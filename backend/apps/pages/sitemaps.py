@@ -6,10 +6,10 @@ from urllib.parse import urlparse
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from backend.apps.assessments.config import ASSESSMENT_CONFIG, PRACTICE_TRACK_LIBRARY
+from backend.apps.assessments.config import ASSESSMENT_CONFIG
 from backend.apps.pages.models import LegalPage
 from backend.apps.pages.guides import iter_assessment_guides, iter_module_guides
-from backend.apps.pages.seo import canonical_site_url
+from backend.apps.pages.seo import canonical_site_url, public_assessment_types
 
 
 def _published_legal_slugs() -> list[str]:
@@ -20,6 +20,9 @@ def _published_legal_slugs() -> list[str]:
 
 
 class PublicPageSitemap(Sitemap):
+    def __init__(self, tenant=None):
+        self.tenant = tenant
+
     def get_urls(self, page=1, site=None, protocol=None):
         parsed_site_url = urlparse(canonical_site_url())
         canonical_site = SimpleNamespace(domain=parsed_site_url.netloc)
@@ -37,11 +40,12 @@ class PublicPageSitemap(Sitemap):
             ("blog-timed-numerical-reasoning", ()),
             ("pages:pricing", ()),
             ("pages:practice", ()),
+            ("pages:diagnostic-setup", ()),
             ("pages:company-lookup", ()),
         ]
+        enabled = public_assessment_types(self.tenant)
         for assessment_slug, assessment in ASSESSMENT_CONFIG.items():
-            track = PRACTICE_TRACK_LIBRARY.get(assessment_slug, {})
-            if not track.get("route_enabled"):
+            if assessment_slug not in enabled:
                 continue
             pages.append(("pages:assessment-practice", (assessment_slug,)))
             pages.extend(

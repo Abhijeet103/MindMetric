@@ -91,13 +91,13 @@
                     {% if plan.show_action %}
                         <div class="subscription-extension-actions">
                         {% if paypal_enabled and plan.currency != "INR" %}
-                        <form method="post" action="{% url 'billing-paypal-checkout' plan.code %}" data-show-loader>
+                        <form method="post" action="{% url 'billing-paypal-checkout' plan.code %}" data-show-loader data-analytics-checkout="{{ plan.code }}">
                             {% csrf_token %}
                             <button type="submit" class="button" {% if plan.is_disabled %}disabled{% endif %}>{{ plan.extension_title }} with PayPal</button>
                         </form>
                         {% endif %}
                             {% if razorpay_enabled %}
-                            <form method="post" action="{% url 'billing-razorpay-checkout' plan.code %}" data-razorpay-checkout data-razorpay-verify-url="{% url 'billing-razorpay-verify' %}" class="subscription-extension-action">
+                            <form method="post" action="{% url 'billing-razorpay-checkout' plan.code %}" data-razorpay-checkout data-razorpay-verify-url="{% url 'billing-razorpay-verify' %}" data-analytics-checkout="{{ plan.code }}" class="subscription-extension-action">
                                 {% csrf_token %}
                                 <button type="submit" class="button">
                                     {{ plan.extension_title }} securely
@@ -105,7 +105,7 @@
                             </form>
                             {% endif %}
                             {% if stripe_enabled %}
-                                <form method="post" action="{% url 'billing-checkout' plan.code %}" class="subscription-extension-action" data-show-loader>
+                                <form method="post" action="{% url 'billing-checkout' plan.code %}" data-analytics-checkout="{{ plan.code }}" class="subscription-extension-action" data-show-loader>
                                     {% csrf_token %}
                                     <button type="submit" class="button-secondary">
                                         {{ plan.extension_title }}

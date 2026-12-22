@@ -1,5 +1,6 @@
 <section class="content-section" data-assessment-practice-fragment>
     {% include "partials/assessment_guide_popover.html" %}
+    {% include "partials/diagnostic_cta.html" %}
     {% if assessment.original_practice %}
     <p class="muted">{{ assessment.description }} Choose a subject below, then select Foundation, Intermediate or Advanced. Every answer includes an explanation.</p>
     {% endif %}
@@ -78,6 +79,7 @@
                 </div>
 
                 <h2 class="practice-card-title">{{ section.title }}</h2>
+                <p class="muted">{{ section.description }}</p>
 
                 <div class="practice-card-meta">
                     <span>

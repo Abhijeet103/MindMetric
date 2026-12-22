@@ -13,7 +13,7 @@ class Element {
   focus() {}
 }
 
-async function run() {
+async function run(monitored = true) {
   const ids = ['candidate-assessment','candidate-start','candidate-runner','candidate-status','candidate-save-status','candidate-consent','candidate-intro','candidate-context','candidate-question','candidate-options','candidate-question-nav','candidate-progress','candidate-previous','candidate-next','candidate-submit','candidate-timer','candidate-fullscreen'];
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
   const doc = new Element();
@@ -21,6 +21,7 @@ async function run() {
   doc.querySelector = () => ({value: 'csrf-test-token'});
   doc.createElement = () => new Element();
   elements['candidate-assessment'].dataset.startUrl = '/start/';
+  for (const key of ['monitorFocus', 'useFullscreen', 'restrictClipboard']) elements['candidate-assessment'].dataset[key] = String(monitored);
   elements['candidate-consent'].checked = false;
   elements['candidate-runner'].requestFullscreen = async () => { doc.fullscreenElement = elements['candidate-runner']; };
   doc.exitFullscreen = async () => { doc.fullscreenElement = null; };
@@ -66,11 +67,11 @@ async function run() {
   assert.match(elements['candidate-progress'].textContent, /Question 2 of 2/);
   doc.hidden = true;
   await doc.fire('visibilitychange'); await flush();
-  assert.ok(requests.some(item => item.body.events?.includes('tab_hidden')));
+  assert.equal(requests.some(item => item.body.events?.includes('tab_hidden')), monitored);
   let prevented = false;
   await elements['candidate-runner'].fire('paste', {preventDefault: () => { prevented = true; }}); await flush();
-  assert.equal(prevented, true);
-  assert.ok(requests.some(item => item.body.events?.includes('paste_attempt')));
+  assert.equal(prevented, monitored);
+  assert.equal(requests.some(item => item.body.events?.includes('paste_attempt')), monitored);
   await win.fire('pagehide'); await flush();
   assert.equal(requests.at(-1).options.keepalive, true);
   assert.equal(requests.at(-1).body.answers['0'], 'B');
@@ -78,7 +79,9 @@ async function run() {
   // A submit while an autosave is in flight must be retried after that save.
   let release;
   deferredSave = new Promise(resolve => { release = resolve; });
-  await win.fire('blur');
+  await elements['candidate-options'].children[0].fire('click');
+  const pendingSave = [...timeouts.values()].filter(item => item.ms === 250).at(-1);
+  void pendingSave.fn();
   await elements['candidate-submit'].fire('click');
   release(); deferredSave = null; await flush();
   const retry = [...timeouts.values()].find(item => item.ms === 1500);
@@ -92,4 +95,4 @@ async function run() {
   assert.equal(requests.length, count, 'Monitoring stops after completion');
   console.log('Recruiter candidate client checks passed: consent, answers, navigation, CSRF, activity logs, unload save, queued submission and completion.');
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+run().then(() => run(false)).catch(error => { console.error(error); process.exitCode = 1; });

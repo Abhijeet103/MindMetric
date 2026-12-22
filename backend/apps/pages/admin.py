@@ -15,7 +15,7 @@ from backend.apps.accounts.gifts import grant_one_month_gift, send_one_month_gif
 from backend.apps.accounts.models import User
 from backend.apps.tenants.admin_mixins import TenantScopedAdminMixin
 
-from .models import AdminEmail, AudienceContact, PortalFeedback, SaleInquiry, TestSuggestion
+from .models import AdminEmail, AudienceContact, PaymentConversion, PortalFeedback, PreparationDiagnostic, SaleInquiry, TestSuggestion
 from .emails import build_branded_email, campaign_email_initial
 
 logger = logging.getLogger(__name__)
@@ -426,3 +426,69 @@ class ApplicationDeadlineAdmin(admin.ModelAdmin):
     list_display = ("company", "user", "assessment_type", "due_date", "reminder_sent_at")
     search_fields = ("company", "user__email")
     raw_id_fields = ("user",)
+
+
+@admin.register(PreparationDiagnostic)
+class PreparationDiagnosticAdmin(TenantScopedAdminMixin, admin.ModelAdmin):
+    list_display = ("assessment_type", "tenant", "user", "started_at", "completed_at", "due_date")
+    list_filter = ("assessment_type", "tenant", "completed_at", "started_at")
+    readonly_fields = ("id", "tenant", "user", "assessment_type", "started_at", "completed_at", "due_date", "completed_days")
+    fields = readonly_fields
+    change_list_template = "admin/pages/preparationdiagnostic/change_list.html"
+
+    def changelist_view(self, request, extra_context=None):
+        from datetime import timedelta
+        from backend.apps.assessments.models import Attempt, AttemptStatus
+        from .models import RecruiterAssessment, RecruiterSubmission
+
+        since = timezone.now() - timedelta(days=28)
+        diagnostics = self.get_queryset(request)
+        users = User.objects.all()
+        attempts = Attempt.objects.all()
+        payments = PaymentConversion.objects.all()
+        recruiter_assessments = RecruiterAssessment.objects.all()
+        submissions = RecruiterSubmission.objects.all()
+        if not request.user.is_superuser:
+            tenant = request.user.tenant
+            users = users.filter(tenant=tenant)
+            attempts = attempts.filter(tenant=tenant)
+            payments = payments.filter(subscription__tenant=tenant)
+            recruiter_assessments = recruiter_assessments.filter(tenant=tenant)
+            submissions = submissions.filter(assessment__tenant=tenant)
+        metrics = [
+            ("Accounts created", users.filter(date_joined__gte=since).count()),
+            ("Diagnostics started", diagnostics.filter(started_at__gte=since).count()),
+            ("Diagnostics completed", sum(any(answer is not None for answer in answers) for answers in diagnostics.filter(completed_at__gte=since).values_list("answers", flat=True))),
+            ("Distinct timed-test users", attempts.filter(started_at__gte=since).values("user").distinct().count()),
+            ("Timed tests completed", attempts.filter(status=AttemptStatus.COMPLETED, completed_at__gte=since).count()),
+            ("Confirmed student payments", payments.filter(confirmed_at__gte=since).count()),
+            ("Recruiter assessments created", recruiter_assessments.filter(created_at__gte=since).count()),
+            ("Candidate submissions", submissions.filter(status="submitted", completed_at__gte=since).count()),
+        ]
+        return super().changelist_view(request, extra_context={**(extra_context or {}),
+            "growth_metrics": [{"label": label, "count": count} for label, count in metrics]})
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(PaymentConversion)
+class PaymentConversionAdmin(admin.ModelAdmin):
+    list_display = ("subscription", "amount", "currency", "confirmed_at")
+    list_filter = ("currency", "confirmed_at", "subscription__provider")
+    readonly_fields = list_display
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

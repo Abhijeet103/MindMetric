@@ -1,0 +1,8 @@
+<article class="card guide-content-card top-gap" aria-labelledby="module-prep-heading">
+    <h2 id="module-prep-heading">How to practise {{ section.title }}</h2>
+    <p>{{ section.help.task|default:section.instruction }}</p>
+    {% if section.help.steps %}<ol class="guide-list">{% for step in section.help.steps %}<li>{{ step }}</li>{% endfor %}</ol>{% endif %}
+    {% if section.help.watch_out %}<p><strong>Common mistake</strong> — {{ section.help.watch_out }}</p>{% endif %}
+    {% if section.help.tip %}<p><strong>Practice tip</strong> — {{ section.help.tip }}</p>{% endif %}
+    <p><a href="{% url 'pages:assessment-practice' assessment_slug %}">Explore all {{ assessment.title }} practice modules</a>{% if section.guide_url %} · <a href="{{ section.guide_url }}">Read the complete section guide</a>{% endif %}</p>
+</article>

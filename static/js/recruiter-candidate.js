@@ -11,6 +11,16 @@
     let state, answers = {}, events = [], heartbeat, ticker, saveTimer;
     let revision = 0;
     let deadline = 0;
+    const monitoring = {
+        monitor_focus: root.dataset.monitorFocus !== 'false',
+        use_fullscreen: root.dataset.useFullscreen !== 'false',
+        restrict_clipboard: root.dataset.restrictClipboard !== 'false',
+    };
+    function enabled(kind) {
+        if (['tab_hidden', 'window_blur'].includes(kind)) return monitoring.monitor_focus;
+        if (['fullscreen_exit', 'fullscreen_unavailable'].includes(kind)) return monitoring.use_fullscreen;
+        return monitoring.restrict_clipboard;
+    }
 
     async function request(url, data) {
         const controller = new AbortController();
@@ -50,7 +60,12 @@
         const snapshot = {...answers};
         try {
             const result = await request(state.url, {answers: snapshot, revision, events: batch, submit});
-            if (result.status !== "active") { await complete(result); return; }
+            if (result.status !== "active") {
+                if (result.status === "submitted") {
+                    window.mindmetricAnalytics?.track("candidate_assessment_complete", {}, `candidate-complete-${result.id}`);
+                }
+                await complete(result); return;
+            }
             saveStatus.textContent = "Answers saved.";
         } catch (error) {
             events = [...batch, ...events].slice(0, 200);
@@ -66,7 +81,7 @@
     }
 
     function record(kind) {
-        if (!active) return;
+        if (!active || !enabled(kind)) return;
         if (events.length < 200) events.push(kind);
         if (kind === "tab_hidden" || kind === "fullscreen_exit") {
             saveStatus.textContent = "An interruption was recorded for recruiter review. The timer continues.";
@@ -145,11 +160,12 @@
         start.disabled = true;
         runner.hidden = false;
         let fullscreenUnavailable = false;
-        try { await runner.requestFullscreen(); }
+        try { if (monitoring.use_fullscreen) await runner.requestFullscreen(); }
         catch { fullscreenUnavailable = true; }
         try {
             state = await request(root.dataset.startUrl, {consent: true});
             if (state.status !== "active") { await complete(state); return; }
+            Object.assign(monitoring, state.monitoring || {});
             answers = {...state.answers};
             revision = state.revision || 0;
             const remainingMs = Math.max(0, Date.parse(state.deadline) - Date.parse(state.server_now));
@@ -183,12 +199,12 @@
     window.addEventListener("blur", () => record("window_blur"));
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) record("fullscreen_exit"); });
     ["copy", "paste"].forEach(kind => runner.addEventListener(kind, event => {
-        if (active) { event.preventDefault(); record(kind + "_attempt"); }
+        if (active && monitoring.restrict_clipboard) { event.preventDefault(); record(kind + "_attempt"); }
     }));
     window.addEventListener("pagehide", () => {
         if (!active) return;
         fetch(state.url, {method: "POST", credentials: "same-origin", keepalive: true,
             headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
-            body: JSON.stringify({answers, revision, events: [...events, "tab_hidden"].slice(0, 20)})}).catch(() => {});
+            body: JSON.stringify({answers, revision, events: [...events, ...(monitoring.monitor_focus ? ["tab_hidden"] : [])].slice(0, 20)})}).catch(() => {});
     });
 })();

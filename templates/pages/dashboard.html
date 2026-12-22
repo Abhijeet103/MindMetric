@@ -7,6 +7,7 @@
 
 <section class="content-section">
     <h1 class="section-title">Your progress</h1>
+    <article class="card diagnostic-save diagnostic-cta"><div><h2>Your personalized preparation journey</h2><p class="muted">Build a study schedule around your assessment date and skills.</p></div>{% if latest_diagnostic %}<a class="button" href="{% url 'pages:diagnostic-plan' latest_diagnostic.pk %}">Continue your plan</a>{% else %}<a class="button" href="{% url 'pages:diagnostic-setup' %}">Start free diagnostic</a>{% endif %}</article>
     {% if expired_attempt_count %}
         <div class="notice">{{ expired_attempt_count }} stale test{{ expired_attempt_count|pluralize }} auto-completed after crossing the 2 hour limit.</div>
     {% endif %}

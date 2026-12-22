@@ -1,0 +1,12 @@
+{% if google_analytics_measurement_id %}
+    <aside class="analytics-consent" data-analytics-consent hidden aria-labelledby="analytics-consent-title">
+        <div class="analytics-consent-copy">
+            <strong id="analytics-consent-title">Help us improve MindMetric</strong>
+            <p>Allow anonymous usage analytics so we can understand which practice tools are most useful. We do not send your answers or email address.</p>
+        </div>
+        <div class="analytics-consent-actions">
+            <button type="button" class="button button-secondary" data-analytics-reject>Not now</button>
+            <button type="button" class="button" data-analytics-accept>Allow analytics</button>
+        </div>
+    </aside>
+{% endif %}

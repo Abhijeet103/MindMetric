@@ -381,7 +381,7 @@ class HomePageView(TemplateView):
         home_plans = _visible_frontend_plans(self.request, active_subscription)
         context.update(
             {
-                "page_title": "Aptitude Test Practice for Internships & Grad Jobs: CCAT, SHL | MindMetric",
+                "page_title": "Free Aptitude Test Practice: Thomas GIA, CCAT & SHL | MindMetric",
                 "meta_description": (
                     "From invite to interview. Free timed practice for the online assessments "
                     "employers use to screen internship and new-grad applicants: CCAT, "
@@ -575,6 +575,8 @@ class ContactInquiryCreateView(FormView):
             or get_default_tenant()
         )
         inquiry = form.save()
+        from .analytics import queue_conversion
+        queue_conversion(self.request, "generate_lead", event_id=f"sales-inquiry-{inquiry.pk}")
         logger.info("Saved sales inquiry id=%s source=%s email=%s", inquiry.id, inquiry.source_page, inquiry.email)
         try:
             send_sale_inquiry_notification(inquiry)
@@ -1232,6 +1234,8 @@ class DashboardPageView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        from .models import PreparationDiagnostic
+        context["latest_diagnostic"] = PreparationDiagnostic.objects.filter(tenant=_current_tenant(self.request), user=self.request.user, completed_at__isnull=False).first()
         visible_dashboard_tracks = [
             card
             for card in _build_practice_assessment_cards(self.request)

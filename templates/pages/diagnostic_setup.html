@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="content-section diagnostic-wrap">
+    <a class="back-link" href="{% url 'pages:practice' %}">← All practice tests</a>
+    <div class="diagnostic-intro">
+        <div>
+            <h1 class="section-title">Find out what to practice first</h1>
+            <p class="section-copy">Take a free five-minute assessment diagnostic and get a study plan tailored to your test date and the skills you need to work on.</p>
+            <ul class="diagnostic-benefits">
+                <li>Original questions across the assessment's modules</li>
+                <li>Immediate results and a day-by-day preparation plan</li>
+                <li>No account needed to begin</li>
+            </ul>
+            {% if active %}<a href="{% url 'pages:diagnostic-session' active.pk %}" class="button">Resume active diagnostic</a>{% endif %}
+            {% if saved %}<a href="{% url 'pages:diagnostic-plan' saved.pk %}" class="button-secondary">Continue your saved plan</a>{% endif %}
+        </div>
+        <form method="post" class="card diagnostic-form">
+            {% csrf_token %}
+            <h2>Set your goal</h2>
+            {{ form.non_field_errors }}
+            {% for field in form %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>{% endfor %}
+            <p class="muted">The timer starts after you press Start. You can skip questions and the diagnostic does not use your free full-test allowance.</p>
+            <button class="button" type="submit">Start free diagnostic</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

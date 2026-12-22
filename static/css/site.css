@@ -6452,3 +6452,62 @@ button.modal-close { border: 0; background: transparent; cursor: pointer; }
 .recruiter-summary { position: sticky; bottom: 12px; z-index: 2; }
 .recruiter-summary p { margin: 0; }
 @media (max-width: 600px) { .recruiter-credit-bar { grid-template-columns: 1fr; } }
+
+/* Assessment setup stays in one panel; the footer follows content without covering it. */
+.recruiter-setup { gap: 24px; }
+.recruiter-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.recruiter-tabs button { flex: 1 1 130px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.recruiter-tabs button[aria-selected="true"] { color: #fff; background: var(--brand-fill); border-color: var(--brand-fill); }
+.recruiter-tabs button:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.recruiter-setup-panel { display: grid; gap: 16px; }
+.recruiter-setup-panel h2, .recruiter-setup-panel p { margin: 0; }
+.recruiter-security-options { display: grid; gap: 12px; }
+.recruiter-security-option { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.recruiter-security-option input { margin-top: 5px; }
+.recruiter-security-option span { display: grid; gap: 6px; }
+.recruiter-setup-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.recruiter-setup-footer p { margin: 0 0 4px; }
+.recruiter-setup-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.recruiter-builder [hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .recruiter-setup-actions { width: 100%; }
+  .recruiter-setup-actions .button, .recruiter-setup-actions .button-secondary { flex: 1; }
+}
+
+/* Diagnostic and personalized preparation plan */
+.diagnostic-wrap { max-width: 1040px; margin-inline: auto; }
+.diagnostic-intro, .diagnostic-result-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.25rem; align-items: start; }
+.diagnostic-intro { padding-top: 1.5rem; }
+.diagnostic-benefits { display: grid; gap: .75rem; padding-left: 1.25rem; margin: 1.5rem 0; }
+.diagnostic-form, .diagnostic-score, .diagnostic-skills, .diagnostic-question { padding: clamp(1rem, 3vw, 2rem); }
+.diagnostic-form { display: grid; gap: 1rem; }
+.diagnostic-session-heading, .diagnostic-save, .diagnostic-day { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.diagnostic-session-heading { margin-bottom: 1rem; }
+.diagnostic-progress { width: 100%; margin-bottom: 1rem; }
+.diagnostic-wrap progress { accent-color: #0f806c; }
+.diagnostic-timer { font-size: 1.5rem; }
+.diagnostic-question { display: grid; gap: 1rem; min-height: 300px; }
+.diagnostic-question [data-diagnostic-context]:empty { display: none; }
+.diagnostic-question-actions, .diagnostic-day-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.diagnostic-score { display: grid; gap: .75rem; }
+.diagnostic-score > strong { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; }
+.diagnostic-skill { display: grid; grid-template-columns: minmax(100px, 1fr) 85px auto; align-items: center; gap: .75rem; padding: .75rem 0; }
+.diagnostic-skill > div { display: grid; }
+.diagnostic-skill progress { width: 100%; }
+.diagnostic-save { padding: 1.25rem; margin-top: 1.25rem; }
+.diagnostic-days { display: grid; gap: .75rem; }
+.diagnostic-day { padding: 1.25rem; }
+.diagnostic-day h3, .diagnostic-day p { margin: .25rem 0; }
+.diagnostic-day.is-done { opacity: .75; }
+.diagnostic-cta { margin-block: 1rem; }
+@media (max-width: 720px) {
+  .diagnostic-intro, .diagnostic-result-grid { grid-template-columns: 1fr; }
+  .diagnostic-session-heading, .diagnostic-save, .diagnostic-day { align-items: start; flex-wrap: wrap; }
+}
+.diagnostic-result-grid { align-items: stretch; }
+.diagnostic-next { border-top: 1px solid var(--border); padding-top: 1rem; display: grid; gap: .5rem; align-content: start; }
+.diagnostic-next h2 { margin: 0; }
+.diagnostic-next .button { justify-self: start; }
+.diagnostic-review { padding: 1.25rem; }
+.diagnostic-review summary { font-weight: 700; cursor: pointer; }
+.diagnostic-review article { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }

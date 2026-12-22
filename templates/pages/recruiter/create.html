@@ -3,7 +3,7 @@
 <section class="content-section recruiter-shell">
     <a href="{% url 'pages:recruiter-dashboard' %}">← Recruiter dashboard</a>
     <header class="recruiter-toolbar"><div><span class="eyebrow">New candidate assessment</span><h1>Build your assessment</h1>
-        <p class="muted">Pick a test, choose its sections, then set the details. Questions are original and generated separately for each candidate.</p></div>
+        <p class="muted">Set up your assessment in four simple steps. Questions are original and generated separately for each candidate.</p></div>
         <div class="recruiter-balance"><strong>{{ credit_balance }}</strong><span>candidate credit{{ credit_balance|pluralize }} · <a href="{% url 'pages:recruiter-credits' %}">Buy more</a></span></div>
     </header>
     <p>Have your own questions? <a href="{% url 'pages:recruiter-upload' %}">Upload an Excel question bank</a> instead.</p>
@@ -11,7 +11,14 @@
     <form method="post" class="recruiter-form recruiter-builder" novalidate>{% csrf_token %}
         {% if form.non_field_errors %}<div class="card recruiter-panel recruiter-errors">{{ form.non_field_errors }}</div>{% endif %}
 
-        <article class="card recruiter-panel">
+        <div class="card recruiter-panel recruiter-setup">
+        <nav class="recruiter-tabs" aria-label="Assessment setup" hidden>
+            <button type="button" id="setup-tab-0" data-setup-tab="0" aria-controls="setup-panel-0">1. Tests</button>
+            <button type="button" id="setup-tab-1" data-setup-tab="1" aria-controls="setup-panel-1">2. Sections</button>
+            <button type="button" id="setup-tab-2" data-setup-tab="2" aria-controls="setup-panel-2">3. Details</button>
+            <button type="button" id="setup-tab-3" data-setup-tab="3" aria-controls="setup-panel-3">4. Proctoring</button>
+        </nav>
+        <article class="recruiter-setup-panel" id="setup-panel-0" data-setup-panel aria-labelledby="setup-tab-0">
             <h2><span class="recruiter-step">1</span> Choose a test</h2>
             <p class="muted">Select one test, or more than one for a combined assessment.</p>
             <div class="recruiter-test-cards">
@@ -24,7 +31,7 @@
             </div>
         </article>
 
-        <article class="card recruiter-panel">
+        <article class="recruiter-setup-panel" id="setup-panel-1" data-setup-panel aria-labelledby="setup-tab-1">
             <h2><span class="recruiter-step">2</span> Choose sections</h2>
             <p class="muted recruiter-sections-empty" data-sections-empty>Choose a test above to see its sections.</p>
             {{ form.modules.errors }}
@@ -42,20 +49,36 @@
             {% endfor %}
         </article>
 
-        <article class="card recruiter-panel">
+        <article class="recruiter-setup-panel" id="setup-panel-2" data-setup-panel aria-labelledby="setup-tab-2">
             <h2><span class="recruiter-step">3</span> Assessment details</h2>
             <div class="recruiter-detail-grid">
-                {% for field in form %}{% if field.name != "modules" %}
+                {% for field in form %}{% if field.name != "modules" and field.name != "monitor_focus" and field.name != "use_fullscreen" and field.name != "restrict_clipboard" %}
                 <div class="form-field recruiter-field-{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
                 {% endif %}{% endfor %}
             </div>
         </article>
 
-        <aside class="card recruiter-panel recruiter-summary" aria-live="polite">
-            <p id="recruiter-summary"><strong>No sections selected yet.</strong></p>
-            <p class="muted">Each candidate who starts uses one credit. Browser-monitored: server timer, autosave, and logs of tab or focus changes, fullscreen exits and copy/paste. No webcam or screen recording.</p>
-            <button class="button" type="submit">Create assessment and get share link</button>
-        </aside>
+        <article class="recruiter-setup-panel" id="setup-panel-3" data-setup-panel aria-labelledby="setup-tab-3">
+            <h2><span class="recruiter-step">4</span> Proctoring &amp; AI checks</h2>
+            <p class="muted">Choose the browser checks for this assessment. Flags are for recruiter review and never automatically disqualify a candidate.</p>
+            <div class="recruiter-security-options">
+                {% for field in form %}{% if field.name == "monitor_focus" or field.name == "use_fullscreen" or field.name == "restrict_clipboard" %}
+                <label class="recruiter-security-option">{{ field }}<span><strong>{{ field.label }}</strong><small class="muted">{{ field.help_text }}</small>{{ field.errors }}</span></label>
+                {% endif %}{% endfor %}
+                <label class="recruiter-security-option"><input type="checkbox" disabled aria-describedby="ai-check-help"><span><strong>AI assistance detection · Unavailable</strong><small class="muted" id="ai-check-help">AI detection is not connected. Browser activity cannot determine whether a candidate used AI.</small></span></label>
+            </div>
+            <p class="muted">Server timing and answer autosave are always active. Connection gaps are logged. No webcam, microphone or screen recording is collected.</p>
+        </article>
+        <p class="recruiter-warning" data-setup-error role="alert" hidden></p>
+        <footer class="recruiter-setup-footer">
+            <div aria-live="polite"><p id="recruiter-summary"><strong>No sections selected yet.</strong></p><small class="muted">Each candidate who starts uses one credit.</small></div>
+            <div class="recruiter-setup-actions">
+                <button class="button-secondary" type="button" data-setup-back hidden>Back</button>
+                <button class="button" type="button" data-setup-next hidden>Next: Sections</button>
+                <button class="button" type="submit" data-setup-create>Create assessment and get share link</button>
+            </div>
+        </footer>
+        </div>
     </form>
 </section>
 {% endblock %}
@@ -88,6 +111,67 @@
       (over ? ' <span class="recruiter-warning">The maximum is 60. Remove sections or use fewer questions per section.</span>' : '');
   };
 
+  function initWizard() {
+    const tabs = [...form.querySelectorAll('[data-setup-tab]')];
+    const panels = [...form.querySelectorAll('[data-setup-panel]')];
+    const next = form.querySelector('[data-setup-next]');
+    const back = form.querySelector('[data-setup-back]');
+    const create = form.querySelector('[data-setup-create]');
+    const error = form.querySelector('[data-setup-error]');
+    let current = 0;
+    form.querySelector('.recruiter-tabs').hidden = false;
+    form.querySelector('.recruiter-tabs').setAttribute('role', 'tablist');
+    function show(index, focus = true) {
+      current = index;
+      panels.forEach((panel, i) => { panel.hidden = i !== index; panel.setAttribute('role', 'tabpanel'); });
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', String(i === index));
+        tab.tabIndex = i === index ? 0 : -1;
+      });
+      back.hidden = index === 0;
+      next.hidden = index === panels.length - 1;
+      create.hidden = index !== panels.length - 1;
+      next.textContent = ['Next: Sections', 'Next: Details', 'Next: Proctoring'][index] || 'Next';
+      error.hidden = true;
+      if (focus) tabs[index].focus();
+    }
+    function validate(index) {
+      let message = '';
+      if (index === 0 && !toggles.some(toggle => toggle.checked)) message = 'Select at least one test to continue.';
+      if (index === 1 && !form.querySelector('input[name="modules"]:checked')) message = 'Select at least one section to continue.';
+      const total = form.querySelectorAll('input[name="modules"]:checked').length * Number(perSection.value);
+      if (index >= 1 && total > 60) message = 'Choose at most 60 questions. Reduce sections or questions per section in Details.';
+      if (message) { error.textContent = message; error.hidden = false; return false; }
+      if (index === 2) {
+        const invalid = [...panels[2].querySelectorAll('input, select, textarea')].find(field => !field.checkValidity());
+        if (invalid) { invalid.reportValidity(); return false; }
+      }
+      return true;
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => show(index));
+      tab.addEventListener('keydown', event => {
+        let target;
+        if (event.key === 'ArrowRight') target = (index + 1) % tabs.length;
+        if (event.key === 'ArrowLeft') target = (index + tabs.length - 1) % tabs.length;
+        if (event.key === 'Home') target = 0;
+        if (event.key === 'End') target = tabs.length - 1;
+        if (target !== undefined) { event.preventDefault(); show(target); }
+      });
+    });
+    next.addEventListener('click', () => { if (validate(current)) show(current + 1); });
+    back.addEventListener('click', () => show(current - 1));
+    form.addEventListener('submit', event => {
+      for (let i = 0; i < panels.length; i++) {
+        show(i, false);
+        if (!validate(i)) { event.preventDefault(); tabs[i].focus(); return; }
+      }
+    });
+    const invalidPanel = panels.findIndex(panel => panel.querySelector('.errorlist'));
+    show(invalidPanel >= 0 ? invalidPanel : (form.querySelector('.recruiter-errors') ? 2 : 0), false);
+  }
+
   toggles.forEach((toggle) => toggle.addEventListener('change', () => {
     const boxes = groupFor(toggle.dataset.testToggle).querySelectorAll('input[name="modules"]');
     // Picking a test selects all of its sections; un-picking clears them so nothing hidden is submitted.
@@ -102,5 +186,6 @@
   }));
   form.addEventListener('change', (event) => { if (event.target.name === 'modules' || event.target === perSection) refresh(); });
   refresh();
+  initWizard();
 })();
 </script>{% endblock %}

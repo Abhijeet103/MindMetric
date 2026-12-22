@@ -11,7 +11,7 @@
             <p class="guide-intro">{{ guide.intro }}</p>
             <div class="guide-actions">
                 <a class="button" href="{{ practice_url }}" data-show-loader>Start practising <span aria-hidden="true">&rarr;</span></a>
-                <a class="guide-text-link" href="#test-format">See the test format</a>
+                <a class="guide-text-link" href="{% url 'pages:diagnostic-setup' %}?assessment={{ guide.assessment_type }}">Free 5-minute diagnostic</a>
             </div>
         </div>
         <div class="guide-facts" aria-label="Assessment format summary">

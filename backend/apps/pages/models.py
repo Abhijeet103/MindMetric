@@ -264,6 +264,9 @@ class RecruiterAssessment(models.Model):
     role_title = models.CharField(max_length=160, blank=True)
     instructions = models.TextField(max_length=3000, blank=True)
     modules = models.JSONField(default=list)
+    monitor_focus = models.BooleanField(default=True)
+    use_fullscreen = models.BooleanField(default=True)
+    restrict_clipboard = models.BooleanField(default=True)
     custom_questions = models.JSONField(default=list, blank=True)
     difficulty = models.CharField(max_length=16, default="medium")
     questions_per_module = models.PositiveIntegerField(default=8)
@@ -327,3 +330,30 @@ class RecruiterQuestionImport(models.Model):
     assessment = models.OneToOneField(RecruiterAssessment, on_delete=models.SET_NULL, null=True, blank=True, related_name="source_import")
     expires_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class PreparationDiagnostic(models.Model):
+    """A short, independent practice baseline, including guest sessions."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
+    assessment_type = models.CharField(max_length=32)
+    due_date = models.DateField()
+    questions = models.JSONField(default=list)
+    answers = models.JSONField(default=list, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completed_days = models.JSONField(default=list, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-started_at",)
+        indexes = [models.Index(fields=["tenant", "user", "assessment_type", "started_at"])]
+
+
+class PaymentConversion(models.Model):
+    """One confirmed student payment per provider subscription."""
+    subscription = models.OneToOneField("billing.Subscription", on_delete=models.CASCADE, related_name="payment_conversion")
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    confirmed_at = models.DateTimeField(auto_now_add=True)

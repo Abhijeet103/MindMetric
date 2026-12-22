@@ -13,6 +13,7 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
 from backend.apps.assessments.config import ASSESSMENT_CONFIG, ASSESSMENT_PREPGIA
+from backend.apps.pages.analytics import queue_attempt_completion
 from backend.apps.tenants.services import tenant_allows_assessment
 from backend.apps.tenants.utils import get_current_tenant
 
@@ -152,11 +153,15 @@ class FullTestSubmitView(LoginRequiredMixin, View):
 
         payload = json.loads(request.body or "{}")
         logger.info("Full test submit requested attempt_id=%s user_id=%s", attempt_id, request.user.id)
+        already_completed = attempt.status == AttemptStatus.COMPLETED
         try:
             result = submit_full_test_attempt(attempt, payload.get("sections", []))
         except FullTestSessionError:
             logger.exception("Full test submission failed because the active Redis-backed session was unavailable.")
             return JsonResponse({"detail": "Full test session is temporarily unavailable. Please restart the test."}, status=503)
+        if not already_completed:
+            attempt.refresh_from_db(fields=["status"])
+            queue_attempt_completion(request, attempt)
         logger.info("Full test submit completed attempt_id=%s user_id=%s overall_score=%s", attempt_id, request.user.id, result["overall_score"])
         return JsonResponse({**result, "results_url": reverse("pages:attempt-results", args=[attempt.id])})
 
@@ -323,7 +328,11 @@ class SectionTestSubmitView(LoginRequiredMixin, View):
 
         payload = json.loads(request.body or "{}")
         logger.info("Section test submit requested attempt_id=%s user_id=%s", attempt_id, request.user.id)
+        already_completed = attempt.status == AttemptStatus.COMPLETED
         result = submit_section_attempt(attempt, payload.get("answers", []))
+        if not already_completed:
+            attempt.refresh_from_db(fields=["status"])
+            queue_attempt_completion(request, attempt)
         return JsonResponse({**result, "results_url": reverse("pages:attempt-results", args=[attempt.id])})
 
 
@@ -372,11 +381,15 @@ class AdaptiveAdvanceView(LoginRequiredMixin, View):
             payload = json.loads(request.body or "{}")
             if not isinstance(payload, dict):
                 raise AdaptiveInputError("A JSON object is required.")
+            attempt_was_active = Attempt.objects.filter(pk=attempt_id, user=request.user, tenant=get_current_tenant() or request.user.tenant, status__in=[AttemptStatus.CREATED, AttemptStatus.IN_PROGRESS]).exists()
             result = advance_adaptive(attempt_id, request.user, payload)
         except Attempt.DoesNotExist:
             return JsonResponse({"detail": "Attempt not found."}, status=404)
         except (ValueError, AdaptiveInputError) as exc:
             return JsonResponse({"detail": str(exc)}, status=400)
         if result.get("complete"):
+            if attempt_was_active:
+                attempt = Attempt.objects.get(pk=attempt_id, user=request.user, tenant=get_current_tenant() or request.user.tenant)
+                queue_attempt_completion(request, attempt)
             result = {**result, "results_url": reverse("pages:attempt-results", args=[attempt_id])}
         return JsonResponse(result)

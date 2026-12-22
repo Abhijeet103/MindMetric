@@ -5,7 +5,7 @@
     <a href="{% url 'pages:assessment-practice' attempt.assessment_type %}">← Back to practice</a>
     <h1>{{ assessment.title }} · Adaptive practice</h1>
     <p>Question difficulty adjusts to your answers. Linked case questions stay together. Your result is a practice raw score.</p>
-    <article class="card" data-adaptive-player data-advance-url="{{ advance_url }}">
+    <article class="card" data-adaptive-player data-assessment-type="{{ attempt.assessment_type }}" data-advance-url="{{ advance_url }}">
         {% csrf_token %}
         <div class="adaptive-meta"><strong data-adaptive-module></strong><span data-adaptive-progress></span><span data-adaptive-timer></span></div>
         <p data-adaptive-error role="alert" hidden></p>

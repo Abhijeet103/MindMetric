@@ -8,10 +8,10 @@ ASSESSMENT_GUIDES = {
     "thomas-gia": {
         "assessment_type": ASSESSMENT_PREPGIA,
         "title": "Thomas GIA assessment test guide",
-        "page_title": "Thomas GIA Test Guide: Format, Sections & Practice | MindMetric",
+        "page_title": "Thomas GIA Test Guide & Free Practice Questions | MindMetric",
         "meta_description": (
-            "Learn the Thomas GIA test format, five sections, timing, practice pattern "
-            "and preparation strategies before starting free GIA practice questions."
+            "Practise all five Thomas GIA assessment sections with free questions, timed drills, "
+            "worked explanations and a five-minute diagnostic. Learn the test format and scoring."
         ),
         "eyebrow": "Thomas International GIA",
         "intro": (
@@ -51,6 +51,8 @@ ASSESSMENT_GUIDES = {
             ("How long is the Thomas GIA?", "Thomas says the complete session, including instructions, usually takes 30 to 45 minutes; each of the five tests lasts about two to five minutes."),
             ("How many sections are in the GIA?", "There are five: Reasoning, Perceptual Speed, Number Speed and Accuracy, Word Meaning, and Spatial Visualisation."),
             ("Is there one fixed pass score?", "No universal pass mark is published. Employers interpret results for their role and selection process."),
+            ("Can I practise Thomas GIA online for free?", "MindMetric offers free original practice questions across all five modules, a five-minute diagnostic and a timed full practice test with a free account. Start with the modules you find hardest and review the explanations."),
+            ("How should I prepare for the GIA if my assessment is this week?", "Check your weakest areas with a brief diagnostic. Spend the first days learning question formats, then practise short sets for speed and accuracy. Leave time for one timed simulation and a light review before your assessment."),
         ],
         "sources": [
             ("Thomas: Aptitude assessment basics", "https://knowledge.thomas.co/assess-connect/aptitude-the-basics"),
