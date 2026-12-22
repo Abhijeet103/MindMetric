@@ -6511,3 +6511,6 @@ button.modal-close { border: 0; background: transparent; cursor: pointer; }
 .diagnostic-review { padding: 1.25rem; }
 .diagnostic-review summary { font-weight: 700; cursor: pointer; }
 .diagnostic-review article { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }
+
+.analytics-preferences { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.analytics-preferences:hover { text-decoration: underline; }

@@ -98,18 +98,30 @@
   function choose(value) {
     consent = value;
     try { localStorage.setItem(consentKey, value); } catch (_) {}
-    if (value === "granted") loadAnalytics();
-    else pending = [];
+    window[`ga-disable-${measurementId}`] = value !== "granted";
+    if (value === "granted") {
+      if (loaded) pageView();
+      else loadAnalytics();
+    } else {
+      pending = [];
+      lastPage = "";
+    }
   }
 
   function initialize() {
     const banner = document.querySelector("[data-analytics-consent]");
-    if (consent === "granted") loadAnalytics();
-    else if (consent !== "denied" && banner) {
-      banner.hidden = false;
-      banner.querySelector("[data-analytics-accept]")?.addEventListener("click", () => { banner.hidden = true; choose("granted"); });
-      banner.querySelector("[data-analytics-reject]")?.addEventListener("click", () => { banner.hidden = true; choose("denied"); });
+    const preference = document.querySelector("[data-analytics-preferences]");
+    function showBanner(show) {
+      if (banner) banner.hidden = !show;
+      preference?.setAttribute("aria-expanded", String(show));
     }
+    if (banner) {
+      preference?.addEventListener("click", () => showBanner(banner.hidden));
+      banner.querySelector("[data-analytics-accept]")?.addEventListener("click", () => { showBanner(false); choose("granted"); });
+      banner.querySelector("[data-analytics-reject]")?.addEventListener("click", () => { showBanner(false); choose("denied"); });
+    }
+    if (consent === "granted") loadAnalytics();
+    else if (consent !== "denied") showBanner(true);
 
     document.addEventListener("htmx:afterSettle", () => { if (loaded) pageView(); });
     window.addEventListener("popstate", () => { if (loaded) pageView(); });
@@ -137,5 +149,6 @@
     }, true);
   }
 
-  document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  else initialize();
 })();
