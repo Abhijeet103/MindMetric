@@ -1,8 +1,8 @@
 {% extends "business_base.html" %}
 {% block content %}
 <section class="content-section recruiter-shell">
-    <a href="{% url 'pages:recruiter-import-map' draft.id %}">← Change column mapping</a>
-    <span class="eyebrow">{{ draft.filename }}</span><h1>3. Review your custom test</h1>
+    <a class="business-crumb" href="{% url 'pages:recruiter-import-map' draft.id %}">← Change column mapping</a>
+    <header class="recruiter-toolbar"><div><h1>3. Review your custom test</h1><p class="muted">{{ draft.filename }}</p></div></header>
     {% if draft.errors %}
     <article class="lookup-empty"><h2>Resolve {{ error_count }} import issue{{ error_count|pluralize }}</h2><p>No assessment has been created. Correct the workbook and upload it again, or change the column mapping.</p>
         <ul>{% for error in row_errors %}<li><strong>{% if error.row %}Row {{ error.row }}{% else %}Workbook{% endif %}</strong>: {{ error.messages|join:" " }}</li>{% endfor %}</ul>
@@ -19,7 +19,7 @@
         </details>{% endfor %}
     </div>
     <form method="post" class="card recruiter-panel recruiter-form">{% csrf_token %}<h2>Assessment settings</h2>{{ form.non_field_errors }}
-        {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+        <div class="recruiter-detail-grid">{% for field in form %}<div class="form-field recruiter-field-{{ field.name }}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}</div>
         <p class="muted">Includes the same server timer, answer saving and browser monitoring as your other assessments. Correct answers remain private to your workspace.</p>
         <button class="button" type="submit">Create custom assessment and share link</button>
     </form>

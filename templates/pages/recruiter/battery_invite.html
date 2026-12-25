@@ -1,7 +1,9 @@
 {% extends "business_base.html" %}{% load static %}
+{% block standardised_display %}{% include "partials/standardised_display.html" %}{% endblock %}
+{% block theme_toggle %}{% endblock %}
 {% block content %}
-<section class="content-section recruiter-shell" data-cognitive-battery data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
-    <div data-battery-intro><span class="eyebrow">Cognitive potential assessment · Research version</span><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}</p>
+<section class="content-section recruiter-shell is-narrow" data-cognitive-battery data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
+    <div data-battery-intro><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }} · Cognitive potential assessment, research version</p>
         <article class="card recruiter-panel"><p>{{ question_total }} scored questions · {{ candidate_duration }} minutes</p><p>{{ skills|join:", " }}</p>
         {% if assessment.instructions %}<p>{{ assessment.instructions }}</p>{% endif %}
         <h2>What to expect</h2><p>You'll solve unfamiliar puzzles, learn new rules, remember briefly displayed symbols, and switch between different matching rules. Some tasks include a short lesson. Select your answer to advance; you can also skip a question. Your screen may briefly display symbols before the response options appear.</p><p>Scores describe your performance on this experimental form. Contact your recruiter before starting if you need timing or accessibility adjustments.</p>

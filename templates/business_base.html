@@ -1,15 +1,78 @@
 {% extends "base.html" %}
 {% load static %}
 {% block body_class %}business-site{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/business.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/business.css' %}?v=20261222-shared">{% block standardised_display %}{% endblock %}{% endblock %}
 {% block page_header %}
-<header class="business-header"><div class="business-nav-wrap">
-    <a href="{% if organization_workspace %}{% url 'pages:institution-workspace' %}{% else %}{{ public_site_url }}{% url 'pages:business-home' %}{% endif %}" class="business-brand"><img src="{% static 'favicons/favicon.svg' %}" width="31" height="31" alt=""><span>MindMetric <small>{% if request.user.is_recruiter or solution_key == "recruiting" or recruiter_login %}Hire for the mind{% else %}For organizations{% endif %}</small></span></a>
-    {% if request.resolver_match.view_name == 'pages:recruiter-invite' %}<nav aria-label="Assessment navigation"><a href="{% url 'pages:home' %}">Candidate practice</a></nav>
-    {% elif organization_workspace or request.user.is_tenant_admin and request.tenant.tenant_type == 'institution' %}<nav aria-label="Organization navigation"><a href="{% url 'pages:institution-workspace' %}" class="business-active">Workspace</a><a href="{% url 'pages:practice' %}">Learner portal</a></nav>
-    {% elif request.user.is_authenticated and request.user.is_recruiter %}<nav aria-label="Recruiter navigation"><a href="{% url 'pages:recruiter-dashboard' %}">Assessments</a><a href="{% url 'pages:recruiter-create' %}">Create assessment</a><a href="{% url 'pages:recruiter-credits' %}">Credits</a></nav>
-    {% else %}<nav aria-label="Solutions navigation"><a href="{{ public_site_url }}{% url 'pages:business-solution' 'recruiting' %}">Recruiting</a><a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}">Universities</a><a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}">Training providers</a></nav>{% endif %}
-    <div class="business-account"><a href="{% url 'pages:home' %}" class="business-back-link">Candidate practice ↗</a>{% if request.user.is_authenticated %}<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="button-secondary" type="submit">Sign out</button></form>{% else %}<a class="button-secondary" href="{% url 'pages:login' %}?as=recruiter">Sign in</a>{% endif %}</div>
-</div></header>
+{% with view=request.resolver_match.view_name current_solution=request.resolver_match.kwargs.solution %}
+<header class="topbar business-topbar">
+    <a href="{% if organization_workspace %}{% url 'pages:institution-workspace' %}{% elif request.user.is_authenticated and request.user.is_recruiter %}{% url 'pages:recruiter-dashboard' %}{% else %}{{ public_site_url }}{% url 'pages:business-home' %}{% endif %}" class="brand-lockup">
+        <img src="{% static 'favicons/favicon.svg' %}" width="30" height="30" alt="" aria-hidden="true">
+        <span class="brand-wordmark">MindMetric</span>
+        <span class="business-badge">{% if view == 'pages:recruiter-invite' %}Assessment{% elif view == 'pages:pilot-invite' or view == 'pages:pilot-withdraw' %}Research{% elif organization_workspace %}University{% elif request.user.is_recruiter or solution_key == "recruiting" or recruiter_login %}Recruiting{% else %}Organizations{% endif %}</span>
+    </a>
+    {% if view == 'pages:recruiter-invite' or view == 'pages:pilot-invite' or view == 'pages:pilot-withdraw' %}
+    {% elif organization_workspace or request.user.is_tenant_admin and request.tenant.tenant_type == 'institution' %}
+    <nav class="nav-links" aria-label="Organization navigation">
+        <a href="{% url 'pages:institution-workspace' %}"{% if view == 'pages:institution-workspace' %} class="is-active" aria-current="page"{% endif %}>Workspace</a>
+        <a href="{% url 'pages:pilot-list' %}"{% if view == 'pages:pilot-list' or view == 'pages:pilot-detail' %} class="is-active" aria-current="page"{% endif %}>Research pilots</a>
+        <a href="{% url 'pages:practice' %}">Learner portal</a>
+    </nav>
+    {% elif request.user.is_authenticated and request.user.is_recruiter %}
+    <nav class="nav-links" aria-label="Recruiter navigation">
+        <a href="{% url 'pages:recruiter-dashboard' %}"{% if view == 'pages:recruiter-dashboard' or view == 'pages:recruiter-assessment' or view == 'pages:recruiter-result' %} class="is-active" aria-current="page"{% endif %}>Assessments</a>
+        <a href="{% url 'pages:recruiter-create' %}"{% if view == 'pages:recruiter-create' or view == 'pages:recruiter-potential-create' or 'recruiter-upload' in view or 'recruiter-import' in view %} class="is-active" aria-current="page"{% endif %}>Create</a>
+        <a href="{% url 'pages:recruiter-credits' %}"{% if view == 'pages:recruiter-credits' %} class="is-active" aria-current="page"{% endif %}>Credits</a>
+    </nav>
+    {% else %}
+    <nav class="nav-links" aria-label="Solutions navigation">
+        <a href="{{ public_site_url }}{% url 'pages:business-solution' 'recruiting' %}"{% if current_solution == 'recruiting' %} class="is-active" aria-current="page"{% endif %}>Recruiting</a>
+        <a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}"{% if current_solution == 'universities' %} class="is-active" aria-current="page"{% endif %}>Universities</a>
+        <a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}"{% if current_solution == 'training-providers' %} class="is-active" aria-current="page"{% endif %}>Training</a>
+    </nav>
+    {% endif %}
+    <div class="nav">
+        {% if not request.user.is_authenticated and view != 'pages:recruiter-invite' and view != 'pages:pilot-invite' and view != 'pages:pilot-withdraw' %}<a href="{% url 'pages:login' %}?as=recruiter" class="nav-cta business-sign-in">Sign in</a>{% endif %}
+        {% block theme_toggle %}{% include "partials/theme_toggle.html" %}{% endblock %}
+        {% if view != 'pages:pilot-invite' and view != 'pages:pilot-withdraw' %}{% include "partials/user_menu.html" %}{% endif %}
+    </div>
+</header>
+{% endwith %}
 {% endblock %}
-{% block page_footer %}<footer class="business-footer"><div><strong>MindMetric for organizations</strong><span>Assessment and preparation for teams and learners.</span></div><nav aria-label="Organization footer"><a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}">Universities</a><a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}">Training providers</a><a href="{{ public_site_url }}{% url 'pages:business-request' %}">Contact us</a><a href="{% url 'pages:home' %}">Candidate practice</a>{% if google_analytics_measurement_id %}<button type="button" class="analytics-preferences" data-analytics-preferences aria-controls="analytics-consent-panel" aria-expanded="false">Analytics preferences</button>{% endif %}</nav></footer>{% endblock %}
+{% block page_footer %}
+<footer class="footer business-footer">
+    <div class="footer-inner">
+        <div class="footer-top">
+            <div class="footer-brand-block">
+                <p class="footer-logo">MindMetric</p>
+                <p class="footer-tagline">Assessment for hiring teams. Practice portals for universities and training providers.</p>
+            </div>
+            <div class="footer-columns">
+                <div class="footer-col">
+                    <h4>Solutions</h4>
+                    <ul>
+                        <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'recruiting' %}">Recruiting</a></li>
+                        <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}">Universities</a></li>
+                        <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}">Training providers</a></li>
+                        <li><a href="{% url 'pages:home' %}">Candidate practice</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><a href="{{ public_site_url }}{% url 'pages:business-request' %}">Request a workspace</a></li>
+                        <li><a href="mailto:support@mindmetric.store">support@mindmetric.store</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 MindMetric. All rights reserved.</p>
+            <div class="footer-legal">
+                {% if google_analytics_measurement_id %}<button type="button" class="analytics-preferences" data-analytics-preferences aria-controls="analytics-consent-panel" aria-expanded="false">Analytics preferences</button>{% endif %}
+                {% if "privacy" in legal_published %}<a href="{{ public_site_url }}{% url 'pages:legal-page' 'privacy' %}">Privacy</a>{% else %}<a href="mailto:support@mindmetric.store?subject=Privacy%20request">Privacy</a>{% endif %}
+                {% if "terms" in legal_published %}<a href="{{ public_site_url }}{% url 'pages:legal-page' 'terms' %}">Terms</a>{% else %}<a href="mailto:support@mindmetric.store?subject=Terms%20question">Terms</a>{% endif %}
+            </div>
+        </div>
+    </div>
+</footer>
+{% endblock %}

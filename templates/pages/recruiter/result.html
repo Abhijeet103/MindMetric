@@ -1,23 +1,39 @@
 {% extends "business_base.html" %}
 {% block content %}
 <section class="content-section recruiter-shell">
-    <a href="{% url 'pages:recruiter-assessment' submission.assessment_id %}">← Assessment results</a>
-    <h1>{{ submission.candidate.get_full_name|default:submission.candidate.email }}</h1><p>{{ submission.candidate.email }} · {{ submission.assessment.title }}</p>
-    <article class="card recruiter-panel"><h2>{{ submission.get_status_display }}</h2>
-    {% if submission.status != 'active' %}<p class="recruiter-score">{{ submission.percentage }}% <small>{{ submission.score }} / {{ submission.total_questions }}</small></p>{% else %}<p>Candidate is in progress. Results become available on submission or expiry.</p>{% endif %}
-    <p class="muted">Started {{ submission.started_at|date:"j M Y H:i:s T" }} · Deadline {{ submission.deadline_at|date:"j M Y H:i:s T" }}{% if submission.completed_at %} · Completed {{ submission.completed_at|date:"j M Y H:i:s T" }}{% endif %}</p>
-    <p class="muted">Last connection {{ submission.last_seen_at|date:"j M Y H:i:s T" }} · Monitoring acknowledged {{ submission.consented_at|date:"j M Y H:i:s T" }}</p>
-    {% if submission.assessment.potential_questions %}<p class="muted">Performance on this cognitive potential form is reported by domain. Consider access needs and relevant role evidence when interpreting scores. Results use the same answer keys and equal question weights for everyone in this cohort.</p>{% endif %}
+    <a class="business-crumb" href="{% url 'pages:recruiter-assessment' submission.assessment_id %}">← {{ submission.assessment.title }}</a>
+    <header class="recruiter-toolbar"><div><h1>{{ submission.candidate.get_full_name|default:submission.candidate.email }}</h1><p class="business-title-meta"><span class="business-pill{% if submission.status == 'submitted' %} is-on{% elif submission.status == 'active' %} is-waiting{% else %} is-late{% endif %}">{{ submission.get_status_display }}</span><span>{{ submission.candidate.email }}</span></p></div></header>
     {% if submission.assessment.battery_version == 2 %}<p class="notice">Experimental battery v2 · Raw accuracy and task-level performance. No validated IQ, percentile or hiring threshold.</p>{% endif %}
-    {% for section in submission.section_scores %}<p><strong>{{ section.title }}</strong> · {{ section.correct }}/{{ section.total }}{% if submission.assessment.battery_version == 2 %} · {{ section.answered }} answered{% endif %}</p>{% endfor %}
+
+    <article class="card recruiter-panel">
+    {% if submission.status != 'active' %}
+        <div class="business-result">
+            <div><h2>Overall score</h2><p class="recruiter-score">{{ submission.percentage }}% <small>{{ submission.score }} of {{ submission.total_questions }} correct</small></p></div>
+            <div class="business-sections">{% for section in submission.section_scores %}<div class="business-section-score"><strong>{{ section.title }}</strong><span>{{ section.correct }}/{{ section.total }}{% if submission.assessment.battery_version == 2 %} · {{ section.answered }} answered{% endif %}</span><span class="business-meter" aria-hidden="true"><span style="width:{% widthratio section.correct section.total 100 %}%"></span></span></div>{% endfor %}</div>
+        </div>
+        {% if submission.assessment.potential_questions %}<p class="muted">Performance on this cognitive potential form is reported by domain. Consider access needs and relevant role evidence when interpreting scores. Results use the same answer keys and equal question weights for everyone in this cohort.</p>{% endif %}
+    {% else %}<h2>Assessment in progress</h2><p class="muted">Results become available on submission or expiry.</p>{% endif %}
     </article>
-    {% if research_breakdown %}<article class="card recruiter-panel"><h2>Experimental task breakdown</h2><p>Learning phases, rule-switch trials and visual-attention tasks are shown individually. Response times are browser observations excluding reported interruptions. Differences across conditions are descriptive and have not been calibrated.</p><div class="business-table-wrap"><table class="business-table"><thead><tr><th>Domain</th><th>Condition</th><th>Correct</th><th>Answered</th><th>Median response (ms)</th><th>Timing n</th></tr></thead><tbody>{% for row in research_breakdown %}<tr><td>{{ row.domain }}</td><td>{{ row.group }}</td><td>{{ row.correct }}/{{ row.total }}</td><td>{{ row.answered }}</td><td>{{ row.median_ms|default_if_none:"—" }}</td><td>{{ row.timing_n }}</td></tr>{% endfor %}</tbody></table></div></article>{% endif %}
-    {% if submission.assessment.battery_version != 2 %}<article class="card recruiter-panel"><h2>Session review</h2><p>These events may reflect interruptions, accessibility tools, device limitations or connection issues. Review them with the candidate before drawing conclusions. Browser signals are self-reported; this is not identity verification or webcam supervision.</p>
-    <p>Flags recorded: {{ submission.monitoring_events|length }}{% if submission.monitoring_events|length >= 200 %} (log limit reached){% endif %}</p>
-    {% for kind, count in event_counts.items %}<span class="recruiter-event">{{ kind }} · {{ count }}</span>{% endfor %}
-    <div class="recruiter-table-wrap"><table class="recruiter-table"><thead><tr><th>Time (server)</th><th>Event</th><th>Source</th></tr></thead><tbody>
-    {% for event in submission.monitoring_events %}<tr><td>{{ event.at }}</td><td>{{ event.kind }}{% if event.seconds %} · {{ event.seconds }} seconds{% endif %}</td><td>{{ event.source }}</td></tr>{% empty %}<tr><td colspan="3">No events recorded.</td></tr>{% endfor %}
-    </tbody></table></div>
-    </article>{% endif %}
+
+    {% if research_breakdown %}<article class="business-table-panel"><header class="business-table-head"><h2>Experimental task breakdown</h2></header><div class="business-table-wrap"><table class="business-table"><thead><tr><th>Domain</th><th>Condition</th><th>Correct</th><th>Answered</th><th>Median response (ms)</th><th>Timing n</th></tr></thead><tbody>{% for row in research_breakdown %}<tr><td>{{ row.domain }}</td><td>{{ row.group }}</td><td>{{ row.correct }}/{{ row.total }}</td><td>{{ row.answered }}</td><td>{{ row.median_ms|default_if_none:"—" }}</td><td>{{ row.timing_n }}</td></tr>{% endfor %}</tbody></table></div><p class="business-table-foot">Learning phases, rule-switch trials and visual-attention tasks are shown individually. Response times are browser observations excluding reported interruptions. Differences across conditions are descriptive and have not been calibrated.</p></article>{% endif %}
+
+    <div class="{% if submission.assessment.battery_version != 2 %}business-columns{% endif %}">
+        {% if submission.assessment.battery_version != 2 %}<article class="business-table-panel">
+            <header class="business-table-head"><h2>Session review</h2><p>{{ submission.monitoring_events|length }} flag{{ submission.monitoring_events|length|pluralize }}{% if submission.monitoring_events|length >= 200 %} (log limit reached){% endif %}</p></header>
+            <div class="business-table-wrap"><table class="business-table"><thead><tr><th>Time (server)</th><th>Event</th><th>Source</th></tr></thead><tbody>
+            {% for event in submission.monitoring_events %}<tr><td>{{ event.at }}</td><td>{{ event.kind }}{% if event.seconds %} · {{ event.seconds }} seconds{% endif %}</td><td>{{ event.source }}</td></tr>{% empty %}<tr><td colspan="3" class="business-empty-cell">No events recorded.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <div class="business-table-foot">{% if event_counts %}<div class="business-events" style="margin-bottom:12px">{% for kind, count in event_counts.items %}<span class="recruiter-event">{{ kind }} · {{ count }}</span>{% endfor %}</div>{% endif %}These events may reflect interruptions, accessibility tools, device limitations or connection issues. Review them with the candidate before drawing conclusions. Browser signals are self-reported; this is not identity verification or webcam supervision.</div>
+        </article>{% endif %}
+        <section class="card recruiter-panel"><h2>Timeline</h2>
+            <dl class="business-facts">
+                <div><dt>Monitoring acknowledged</dt><dd>{{ submission.consented_at|date:"j M Y H:i:s T" }}</dd></div>
+                <div><dt>Started</dt><dd>{{ submission.started_at|date:"j M Y H:i:s T" }}</dd></div>
+                {% if submission.completed_at %}<div><dt>Completed</dt><dd>{{ submission.completed_at|date:"j M Y H:i:s T" }}</dd></div>{% endif %}
+                <div><dt>Deadline</dt><dd>{{ submission.deadline_at|date:"j M Y H:i:s T" }}</dd></div>
+                <div><dt>Last connection</dt><dd>{{ submission.last_seen_at|date:"j M Y H:i:s T" }}</dd></div>
+            </dl>
+        </section>
+    </div>
 </section>
 {% endblock %}

@@ -1,24 +1,39 @@
 {% extends "business_base.html" %}
 {% block content %}
 <section class="content-section recruiter-shell">
-    <header class="recruiter-toolbar"><div><span class="eyebrow">Recruiter workspace</span><h1>Your assessments</h1><p class="muted">{{ request.user.organization|default:request.user.first_name }} · Hire for the mind. Discover how candidates reason and solve unfamiliar problems.</p></div><div class="practice-levels"><a class="button-secondary" href="{% url 'pages:recruiter-upload' %}">Upload Excel questions</a>{% if potential_available %}<a class="button" href="{% url 'pages:recruiter-potential-create' %}">Create cognitive assessment</a><a class="button-secondary" href="{% url 'pages:recruiter-create' %}">Build custom assessment</a>{% else %}<a class="button" href="{% url 'pages:recruiter-create' %}">Create assessment</a>{% endif %}</div></header>
-    <article class="card recruiter-panel recruiter-credit-bar">
-        <div class="recruiter-balance"><strong>{{ credit_balance }}</strong><span>candidate credit{{ credit_balance|pluralize }} available</span></div>
-        <p class="muted">{% if credit_balance %}Each candidate who starts one of your assessments uses one credit.{% else %}You're out of credits. Candidates can't start new attempts until you top up.{% endif %} Your account started with 100 free credits.</p>
-        <a class="button-secondary" href="{% url 'pages:recruiter-credits' %}">{% if credit_balance %}Buy more credits{% else %}Buy credits{% endif %}</a>
+    <header class="recruiter-toolbar"><div><h1>Your assessments</h1><p class="muted">{{ request.user.organization|default:request.user.first_name|default:"Hire for the mind" }}</p></div>{% if assessments %}<a class="button" href="{% if potential_available %}{% url 'pages:recruiter-potential-create' %}{% else %}{% url 'pages:recruiter-create' %}{% endif %}">Create assessment</a>{% endif %}</header>
+
+    <dl class="business-stats">
+        <div><dt>Candidate credits</dt><dd>{{ credit_balance }} <small><a href="{% url 'pages:recruiter-credits' %}">{% if credit_balance %}Buy more{% else %}Buy credits{% endif %}</a></small></dd></div>
+        <div><dt>Open assessments</dt><dd>{{ open_count }}</dd></div>
+        <div><dt>Candidates started</dt><dd>{{ started_count }}</dd></div>
+        <div><dt>Results ready</dt><dd>{{ finished_count }}</dd></div>
+    </dl>
+    {% if not credit_balance %}<p class="recruiter-warning">You're out of credits. Candidates can't start new attempts until you top up.</p>{% endif %}
+
+    {% if assessments %}
+    <article class="business-table-panel">
+        <div class="business-table-wrap"><table class="business-table"><thead><tr><th>Assessment</th><th>Status</th><th>Candidates</th><th>Results ready</th><th>Closes</th></tr></thead><tbody>
+        {% for assessment in assessments %}<tr>
+            <td><a class="business-row-title" href="{% url 'pages:recruiter-assessment' assessment.id %}">{{ assessment.title }}</a><small>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %} · {{ assessment.duration_minutes }} min</small></td>
+            <td><span class="business-pill{% if assessment.accepts_candidates %} is-on{% endif %}">{% if assessment.accepts_candidates %}Open{% else %}Closed{% endif %}</span></td>
+            <td><span class="business-capacity"><span>{{ assessment.candidate_count }} / {{ assessment.max_candidates }}</span><span class="business-meter" aria-hidden="true"><span style="width:{% widthratio assessment.candidate_count assessment.max_candidates 100 %}%"></span></span></span></td>
+            <td>{{ assessment.finished_count }}</td>
+            <td class="business-nowrap">{{ assessment.closes_at|date:"j M Y" }}<small>{{ assessment.closes_at|date:"H:i T" }}</small></td>
+        </tr>{% endfor %}
+        </tbody></table></div>
     </article>
-    <div class="recruiter-grid">
-    {% for assessment in assessments %}
-        <article class="card recruiter-panel">
-            <span class="eyebrow">{% if assessment.accepts_candidates %}Open for candidates{% else %}Closed to new starts{% endif %}</span>
-            <h2><a href="{% url 'pages:recruiter-assessment' assessment.id %}">{{ assessment.title }}</a></h2>
-            <p>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</p>
-            <p class="muted">{{ assessment.duration_minutes }} minutes · {{ assessment.candidate_count }} / {{ assessment.max_candidates }} candidates · Closes {{ assessment.closes_at|date:"j M Y H:i T" }}</p>
-            <a class="button-secondary" href="{% url 'pages:recruiter-assessment' assessment.id %}">Share and view results</a>
-        </article>
-    {% empty %}
-        <article class="card recruiter-panel"><h2>Create your first assessment</h2><p>Assess reasoning and problem-solving through self-contained challenges. Share an invitation and review domain-level results here.</p><a href="{% if potential_available %}{% url 'pages:recruiter-potential-create' %}{% else %}{% url 'pages:recruiter-create' %}{% endif %}" class="button">Create assessment</a></article>
-    {% endfor %}
-    </div>
+    <p class="business-note">Each candidate who starts uses one credit. Your account started with 100 free credits.</p>
+    {% else %}
+    <article class="business-empty">
+        <div><h2>Create your first assessment</h2><p>Your account started with 100 free credits, enough for 100 candidates.</p></div>
+        <ol class="landing-steps">
+            <li><h3>Choose what to assess</h3><p>Use our cognitive battery, pick role skills or upload your own questions.</p></li>
+            <li><h3>Share one link</h3><p>Send it to your candidates. A credit is used only when someone starts.</p></li>
+            <li><h3>Review results here</h3><p>See each candidate's score by skill as they finish.</p></li>
+        </ol>
+        <div class="business-actions"><a href="{% if potential_available %}{% url 'pages:recruiter-potential-create' %}{% else %}{% url 'pages:recruiter-create' %}{% endif %}" class="button">Create assessment</a><a class="button-secondary" href="{% url 'pages:recruiter-upload' %}">Upload Excel questions</a></div>
+    </article>
+    {% endif %}
 </section>
 {% endblock %}

@@ -1,30 +1,47 @@
 {% extends "business_base.html" %}
+{% load static %}
 {% block content %}
 <section class="content-section recruiter-shell">
-    <a href="{% url 'pages:recruiter-dashboard' %}">← Recruiter dashboard</a>
-    <header class="recruiter-toolbar"><div><span class="eyebrow">{% if assessment.accepts_candidates %}Open for candidates{% else %}Closed to new starts{% endif %}</span><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</p></div>
+    <a class="business-crumb" href="{% url 'pages:recruiter-dashboard' %}">← Your assessments</a>
+    <header class="recruiter-toolbar"><div><h1>{{ assessment.title }}</h1><p class="business-title-meta"><span class="business-pill{% if assessment.accepts_candidates %} is-on{% endif %}">{% if assessment.accepts_candidates %}Open{% else %}Closed to new starts{% endif %}</span><span>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</span></p></div>
     <form method="post">{% csrf_token %}<input type="hidden" name="action" value="{% if assessment.is_open %}close{% else %}open{% endif %}"><button class="button-secondary" type="submit">{% if assessment.is_open %}Close new starts{% else %}Reopen new starts{% endif %}</button></form></header>
-    {% if credit_balance < 1 %}<article class="card recruiter-panel recruiter-errors"><strong>You have no candidate credits left.</strong> New candidates can't start this assessment until you <a href="{% url 'pages:recruiter-credits' %}">buy more credits</a>. Candidates already taking it can finish.</article>{% elif credit_balance < 10 %}<p class="recruiter-warning">Only {{ credit_balance }} candidate credit{{ credit_balance|pluralize }} left. <a href="{% url 'pages:recruiter-credits' %}">Top up</a> before sharing widely.</p>{% endif %}
-    <article class="card recruiter-panel">
-        <h2>Share with students</h2>
-        {% if assessment.potential_questions %}<p><strong>Cognitive potential assessment</strong> · Candidates share the same question form with equal question weights across {% if assessment.battery_version == 2 %}eight{% else %}five{% endif %} domains.</p>{% if assessment.candidate_time_overrides %}<p>{{ assessment.candidate_time_overrides|length }} candidate timing adjustment{{ assessment.candidate_time_overrides|length|pluralize }} configured.</p>{% endif %}<p class="muted">Review domain scores alongside job-relevant evidence. This form is intended for piloting and requires validation for the role before selection decisions.</p>{% endif %}{% if assessment.custom_questions %}<p><strong>Custom spreadsheet assessment</strong> · {{ assessment.custom_questions|length }} questions from your uploaded bank.</p>{% endif %}<p>Copy this link and share it with your candidates. They sign in before starting. Each account gets one attempt.</p>
-        <label class="form-field">Assessment link<input type="url" readonly value="{{ share_url }}" id="recruiter-share-link"></label><button type="button" class="button-secondary" id="recruiter-copy">Copy link</button><span id="recruiter-copy-status" role="status"></span>
-        <p class="muted">{{ question_total }} questions · {{ assessment.duration_minutes }} minutes · {% if assessment.custom_questions %}Custom questions{% else %}{{ assessment.get_difficulty_display|default:assessment.difficulty }}{% endif %} · {{ assessment.max_candidates }} candidate limit</p>
-        <p class="muted">New starts accepted until {{ assessment.closes_at|date:"j M Y H:i T" }}. Closing new starts lets active candidates finish.</p>
-        <p>Skills: {{ skills|join:", " }}</p>
-        <p class="muted">Proctoring: tab/focus monitoring {{ assessment.monitor_focus|yesno:"on,off" }} · Fullscreen {{ assessment.use_fullscreen|yesno:"on,off" }} · Copy/paste restrictions {{ assessment.restrict_clipboard|yesno:"on,off" }}. AI detection unavailable.</p>
-        {% if assessment.allowed_emails %}<details><summary>Restricted to {{ assessment.allowed_emails|length }} email address{{ assessment.allowed_emails|length|pluralize }}</summary><ul>{% for email in assessment.allowed_emails %}<li>{{ email }}</li>{% endfor %}</ul></details>{% else %}<p class="muted">Any signed-in candidate with this link can start, up to the candidate limit.</p>{% endif %}
+
+    {% if credit_balance < 1 %}<article class="card recruiter-panel recruiter-errors"><p><strong>You have no candidate credits left.</strong> New candidates can't start this assessment until you <a href="{% url 'pages:recruiter-credits' %}">buy more credits</a>. Candidates already taking it can finish.</p></article>{% elif credit_balance < 10 %}<p class="recruiter-warning">Only {{ credit_balance }} candidate credit{{ credit_balance|pluralize }} left. <a href="{% url 'pages:recruiter-credits' %}">Top up</a> before sharing widely.</p>{% endif %}
+
+    <article class="card recruiter-panel business-share">
+        <div><h2>Share with candidates</h2><p class="muted">They sign in before starting. Each account gets one attempt.</p></div>
+        <div><label class="visually-hidden" for="recruiter-share-link">Assessment link</label><div class="business-copy"><input type="url" readonly value="{{ share_url }}" id="recruiter-share-link"><button type="button" class="button" data-copy-target="recruiter-share-link">Copy link</button></div><p class="business-copy-status" id="recruiter-share-link-status" role="status"></p></div>
     </article>
-    {% if assessment.potential_questions %}<article class="card recruiter-panel"><h2>Candidate timing adjustments</h2><p>Set additional time before a candidate starts. Their question form and scoring rules stay the same.</p>{% if assessment.candidate_time_overrides %}<ul>{% for email, minutes in assessment.candidate_time_overrides.items %}<li>{{ email }} · {{ minutes }} minutes</li>{% endfor %}</ul>{% endif %}<form method="post" class="recruiter-form">{% csrf_token %}<input type="hidden" name="action" value="adjust_timing">{{ timing_form.as_p }}<button type="submit" class="button-secondary">Save timing adjustment</button></form></article>{% endif %}
-    <article class="card recruiter-panel"><h2>Candidate results</h2>
-        <div class="recruiter-table-wrap"><table class="recruiter-table"><thead><tr><th>Candidate</th><th>Status</th><th>Score</th><th>Review flags</th><th>Result</th></tr></thead><tbody>
-        {% for submission in submissions %}<tr><td>{{ submission.candidate.get_full_name|default:submission.candidate.email }}<br><small>{{ submission.candidate.email }}</small></td><td>{{ submission.get_status_display }}</td><td>{% if submission.status != 'active' %}{{ submission.score }}/{{ submission.total_questions }} · {{ submission.percentage }}%{% else %}Pending{% endif %}</td><td>{{ submission.monitoring_events|length }}</td><td><a href="{% url 'pages:recruiter-result' submission.id %}">Review</a></td></tr>
-        {% empty %}<tr><td colspan="5">No candidates have started yet.</td></tr>{% endfor %}
-        </tbody></table></div>
-        <p class="muted">Monitoring flags are browser signals, not proof of misconduct. No flags does not establish that a session was supervised.</p>
-    </article>
+
+    <div class="business-columns">
+        <article class="business-table-panel">
+            <header class="business-table-head"><h2>Candidate results</h2><p>{{ submissions|length }} of {{ assessment.max_candidates }} candidates started</p></header>
+            <div class="business-table-wrap"><table class="business-table" data-sortable><thead><tr><th data-sort="text">Candidate</th><th data-sort="text">Status</th><th data-sort="number">Score</th><th data-sort="number">Flags</th></tr></thead><tbody>
+            {% for submission in submissions %}<tr>
+                <td data-value="{{ submission.candidate.get_full_name|default:submission.candidate.email }}"><a class="business-row-title" href="{% url 'pages:recruiter-result' submission.id %}">{{ submission.candidate.get_full_name|default:submission.candidate.email }}</a><small>{{ submission.candidate.email }}</small></td>
+                <td><span class="business-pill{% if submission.status == 'submitted' %} is-on{% elif submission.status == 'active' %} is-waiting{% else %} is-late{% endif %}">{{ submission.get_status_display }}</span></td>
+                {% if submission.status != 'active' %}<td data-value="{{ submission.percentage }}"><span class="business-score"><span class="business-meter" aria-hidden="true"><span style="width:{{ submission.percentage }}%"></span></span><span><strong>{{ submission.percentage }}%</strong> <span class="muted">{{ submission.score }}/{{ submission.total_questions }}</span></span></span></td>{% else %}<td data-value="" class="muted">Pending</td>{% endif %}
+                <td data-value="{{ submission.monitoring_events|length }}">{{ submission.monitoring_events|length }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="4" class="business-empty-cell">No candidates have started yet. Copy the link above and send it to them.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <p class="business-table-foot">Monitoring flags are browser signals, not proof of misconduct. No flags does not establish that a session was supervised.{% if assessment.potential_questions %} Review domain scores alongside job-relevant evidence. This form is intended for piloting and requires validation for the role before selection decisions.{% endif %}</p>
+        </article>
+
+        <aside class="business-aside">
+            <section class="card recruiter-panel"><h2>Setup</h2>
+                <dl class="business-facts">
+                    <div><dt>Format</dt><dd>{% if assessment.potential_questions %}Cognitive potential assessment. Same questions and equal weights across {% if assessment.battery_version == 2 %}eight{% else %}five{% endif %} domains.{% elif assessment.custom_questions %}Custom spreadsheet assessment{% else %}{{ assessment.get_difficulty_display|default:assessment.difficulty|capfirst }} difficulty{% endif %}</dd></div>
+                    <div><dt>Length</dt><dd>{{ question_total }} questions · {{ assessment.duration_minutes }} minutes</dd></div>
+                    <div><dt>Skills</dt><dd>{{ skills|join:", " }}</dd></div>
+                    <div><dt>New starts accepted until</dt><dd>{{ assessment.closes_at|date:"j M Y H:i T" }}</dd></div>
+                    <div><dt>Who can start</dt><dd>{% if assessment.allowed_emails %}<details><summary>Restricted to {{ assessment.allowed_emails|length }} email address{{ assessment.allowed_emails|length|pluralize:"es" }}</summary><ul>{% for email in assessment.allowed_emails %}<li>{{ email }}</li>{% endfor %}</ul></details>{% else %}Any signed-in candidate with the link, up to {{ assessment.max_candidates }}{% endif %}</dd></div>
+                    <div><dt>Browser checks</dt><dd>Tab monitoring {{ assessment.monitor_focus|yesno:"on,off" }}, fullscreen {{ assessment.use_fullscreen|yesno:"on,off" }}, copy/paste restrictions {{ assessment.restrict_clipboard|yesno:"on,off" }}. AI detection unavailable.</dd></div>
+                </dl>
+            </section>
+            {% if assessment.potential_questions %}<section class="card recruiter-panel"><h2>Timing adjustments</h2><p class="muted">Set additional time before a candidate starts. Their question form and scoring rules stay the same.</p>{% if assessment.candidate_time_overrides %}<ul>{% for email, minutes in assessment.candidate_time_overrides.items %}<li>{{ email }} · {{ minutes }} minutes</li>{% endfor %}</ul>{% endif %}<form method="post" class="recruiter-form">{% csrf_token %}<input type="hidden" name="action" value="adjust_timing">{{ timing_form.as_p }}<button type="submit" class="button-secondary">Save adjustment</button></form></section>{% endif %}
+        </aside>
+    </div>
 </section>
 {% endblock %}
-{% block extra_scripts %}<script>
-(() => { const button = document.getElementById('recruiter-copy'); button.addEventListener('click', async () => { const field = document.getElementById('recruiter-share-link'); try { await navigator.clipboard.writeText(field.value); document.getElementById('recruiter-copy-status').textContent = 'Link copied.'; } catch { field.select(); document.getElementById('recruiter-copy-status').textContent = 'Select and copy the link above.'; } }); })();
-</script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/business.js' %}?v=1" defer></script>{% endblock %}

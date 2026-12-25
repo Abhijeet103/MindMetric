@@ -1,13 +1,11 @@
 {% extends "business_base.html" %}
 {% block content %}
-<section class="content-section recruiter-shell">
-    <span class="eyebrow">MindMetric for employers</span>
-    <h1>Recruiter accounts are separate from student accounts</h1>
-    <p>You're signed in with a student account. Your student account stays exactly as it is. To hire, create a separate recruiter account with a different email address, such as your work email.</p>
-    <article class="card recruiter-panel recruiter-offer">
-        <h2>New recruiter accounts get {{ welcome_credits }} free candidate credits</h2>
-        <p>One credit covers one candidate who starts your assessment.</p>
-        <div class="practice-levels">
+<section class="content-section">
+    <article class="business-empty">
+        <div><h1 class="section-title">Recruiter accounts are separate from student accounts</h1>
+        <p>You're signed in with a student account, and it stays exactly as it is. To hire, create a separate recruiter account with a different email address, such as your work email.</p></div>
+        <p><strong>New recruiter accounts get {{ welcome_credits }} free candidate credits.</strong> One credit covers one candidate who starts your assessment.</p>
+        <div class="business-actions">
             <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}
                 <input type="hidden" name="next" value="/accounts/signup/?as=recruiter">
                 <button class="button" type="submit">Sign out and create a recruiter account</button>

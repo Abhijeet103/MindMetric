@@ -11,7 +11,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -185,8 +185,13 @@ class RecruiterDashboardView(RecruiterOnlyMixin, View):
         assessments = RecruiterAssessment.objects.filter(recruiter=request.user, tenant=current_tenant(request))
         for assessment in assessments:
             expire_submissions(assessment)
-        assessments = assessments.annotate(candidate_count=Count("submissions"))
+        assessments = list(assessments.annotate(
+            candidate_count=Count("submissions"),
+            finished_count=Count("submissions", filter=Q(submissions__status__in=["submitted", "expired"])),
+        ))
         return render(request, "pages/recruiter/dashboard.html", {"page_title": "Recruiter dashboard | MindMetric", "assessments": assessments,
+            "open_count": sum(a.accepts_candidates for a in assessments), "started_count": sum(a.candidate_count for a in assessments),
+            "finished_count": sum(a.finished_count for a in assessments),
             "credit_balance": recruiter_credits.credit_balance(request.user), "potential_available": potential_available(current_tenant(request))})
 
 

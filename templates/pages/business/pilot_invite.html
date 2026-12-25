@@ -1,7 +1,9 @@
 {% extends "business_base.html" %}{% load static %}
+{% block standardised_display %}{% include "partials/standardised_display.html" %}{% endblock %}
+{% block theme_toggle %}{% endblock %}
 {% block content %}
-<section class="content-section recruiter-shell" data-cognitive-battery data-start-url="{% url 'pages:pilot-invite' study.pk %}" data-research-pilot="true">
-    <div data-battery-intro><span class="eyebrow">Voluntary university research study</span><h1>{{ study.title }}</h1><p>{{ study.tenant.name }} · {{ question_total }} questions · {{ study.duration_minutes }} minutes</p>
+<section class="content-section recruiter-shell is-narrow" data-cognitive-battery data-start-url="{% url 'pages:pilot-invite' study.pk %}" data-research-pilot="true">
+    <div data-battery-intro><h1>{{ study.title }}</h1><p>Voluntary university research study · {{ study.tenant.name }} · {{ question_total }} questions · {{ study.duration_minutes }} minutes</p>
         <article class="card recruiter-panel"><h2>About this research</h2><p>{{ study.purpose }}</p>{% if study.study_reference %}<p>Study reference {{ study.study_reference }}</p>{% endif %}<p>Research contact <a href="mailto:{{ study.study_contact }}">{{ study.study_contact }}</a></p>
         <p>Participation is voluntary, open to adults aged 18 and over, and separate from hiring, admission or academic grading. This experimental battery does not produce an IQ or validated aptitude rating.</p>
         <p>Your responses, task timing, interruption indicators and optional broad background categories will be stored under a randomly assigned participant code. The university's authorized research administrators can export this pseudonymous data. Names and email addresses are not requested. You may stop or withdraw your stored responses using this browser's withdrawal button, or contact the study team using your participant code. If your data has already been exported, the research team handles deletion of those copies.</p>

@@ -1,4 +1,15 @@
 {% extends "business_base.html" %}
 {% block content %}
-<section class="business-section business-form-layout"><div><p class="business-kicker">Dedicated organization portal</p><h1>Request your organization's workspace</h1><p>Tell us about your learners, assessment needs and programme. Our team can configure your institution's portal, access plan and practice catalogue.</p><ul><li>Dedicated organization website</li><li>Access by learner invitation or enrollment code</li><li>Reporting for your organization's administrators</li></ul><a class="guide-text-link" href="https://demo.mindmetric.store/" target="_blank" rel="noopener noreferrer">See the demonstration portal ↗</a></div><form class="business-card business-request-form" method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.name == 'marketing_opt_in' %}<label class="form-check">{{ field }} {{ field.label }}</label>{% else %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{{ field.errors }}</label>{% endif %}{% endfor %}<button class="button" type="submit">Submit workspace request</button></form></section>
+<section class="content-section business-two is-form">
+    <div class="business-intro">
+        <h1>Request your organization's workspace</h1>
+        <p>Tell us about your learners, assessment needs and programme. Our team can configure your portal, access plan and practice catalogue.</p>
+        <ul class="business-checks"><li>Dedicated organization website</li><li>Access by learner invitation or enrollment code</li><li>Reporting for your organization's administrators</li></ul>
+        <a class="business-text-link" href="https://demo.mindmetric.store/" target="_blank" rel="noopener noreferrer">See the demonstration portal ↗</a>
+    </div>
+    <form class="card recruiter-panel recruiter-form" method="post">{% csrf_token %}{{ form.non_field_errors }}
+        {% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.name == 'marketing_opt_in' %}<label class="form-check">{{ field }} {{ field.label }}</label>{% else %}<label class="form-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</label>{% endif %}{% endfor %}
+        <button class="button" type="submit">Submit workspace request</button>
+    </form>
+</section>
 {% endblock %}

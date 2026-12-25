@@ -29,18 +29,20 @@ logger = logging.getLogger(__name__)
 
 SOLUTIONS = {
     "recruiting": {
-        "label": "Recruiting teams", "title": "Hire for the mind.",
-        "intro": "In the age of AI, knowledge is accessible. Thinking is the differentiator. Give candidates from every background an opportunity to demonstrate how they reason, recognise patterns and solve unfamiliar problems.",
+        "label": "Recruiting teams", "title": "Hire for the mind.", "headline": "Hire for the mind.",
+        "lede": "In the age of AI, knowledge is accessible. Thinking is the differentiator. See how candidates reason, recognise patterns and solve unfamiliar problems.",
         "features": [("Assess cognitive potential", "Explore fluid reasoning, learning, working memory, rule switching, spatial and critical reasoning, unfamiliar problem-solving and visual attention."), ("Give candidates a common starting point", "Use the same question form and scoring rules within a hiring cohort, with clear instructions and examples before the timer starts."), ("See how people solve problems", "Review performance by cognitive domain and consider it alongside interviews and role-relevant evidence.")],
         "cta": "Create recruiter account", "description": "Hire for the mind with MindMetric cognitive potential assessments. Explore logical, abstract, spatial and numerical reasoning through self-contained candidate challenges.",
     },
     "universities": {
-        "label": "Universities & placement cells", "title": "Campus placement and career readiness assessment platform", "intro": "Give your students a dedicated practice portal for aptitude tests, graduate recruitment and internships. Help career services see where each cohort needs support.",
+        "label": "Universities & placement cells", "title": "Campus placement and career readiness assessment platform", "headline": "Get every cohort ready for employer tests.",
+        "lede": "Give students a dedicated practice portal for aptitude tests, graduate recruitment and internships, and see where each cohort needs support.",
         "features": [("A dedicated university practice portal", "Provide students with an institution-specific website and choose which practice tracks your programme offers."), ("Invite a student cohort", "Pre-add student email addresses or distribute enrollment codes with a usage limit. Learners can create their own accounts."), ("Placement preparation and progress", "Use timed aptitude practice and employer guides to organize placement preparation. Review enrollment and completed practice activity in your own workspace.")],
         "cta": "Request university workspace", "description": "A university placement preparation portal with aptitude practice, student enrollment, institutional access and cohort progress for career centres and placement cells.",
     },
     "training-providers": {
-        "label": "Training providers", "title": "Assessment practice portal for training providers", "intro": "Offer an online practice environment to your trainees, apprentices or coaching cohorts using one dedicated organization website.",
+        "label": "Training providers", "title": "Assessment practice portal for training providers", "headline": "Your own practice portal for every intake.",
+        "lede": "Offer trainees, apprentices and coaching cohorts an online practice environment on a dedicated organization website.",
         "features": [("Your training environment", "Use your own organization name and a dedicated portal with the assessment tracks you need."), ("Learner access management", "Invite individual learners or share limited enrollment codes according to your configured access plan."), ("Track training activity", "Review participant enrollment, practice progress and timed assessment completions to identify where training needs more attention.")],
         "cta": "Request training workspace", "description": "Create a dedicated assessment preparation website for coaching institutes, apprenticeships, skills academies and employee training programmes.",
     },
@@ -78,11 +80,13 @@ class WorkspaceRequestForm(forms.ModelForm):
     solution = forms.ChoiceField(choices=[(key, value["label"]) for key, value in SOLUTIONS.items()], label="What will you use MindMetric for?")
     preferred_subdomain = forms.SlugField(max_length=50, required=False, label="Preferred portal name (optional)", help_text="For example, your university abbreviation. We will confirm availability during setup.")
     website = forms.CharField(required=False, widget=forms.HiddenInput)
+    field_order = ("solution", "full_name", "email", "organization", "team_size", "preferred_subdomain", "message", "marketing_opt_in")
 
     class Meta:
         model = SaleInquiry
         fields = ("full_name", "email", "organization", "team_size", "message", "marketing_opt_in")
-        labels = {"team_size": "Estimated number of learners or candidates", "message": "Tell us about your programme or hiring needs"}
+        labels = {"team_size": "Estimated number of learners or candidates", "message": "Tell us about your programme or hiring needs",
+                  "marketing_opt_in": "Email me occasional MindMetric product news"}
         widgets = {"message": forms.Textarea(attrs={"rows": 4})}
 
     def __init__(self, *args, **kwargs):

@@ -1,8 +1,10 @@
 {% extends "business_base.html" %}
 {% load static %}
+{% block standardised_display %}{% include "partials/standardised_display.html" %}{% endblock %}
+{% block theme_toggle %}{% endblock %}
 {% block content %}
-<section class="content-section recruiter-shell" id="candidate-assessment" data-monitor-focus="{{ assessment.monitor_focus|yesno:'true,false' }}" data-use-fullscreen="{{ assessment.use_fullscreen|yesno:'true,false' }}" data-restrict-clipboard="{{ assessment.restrict_clipboard|yesno:'true,false' }}" data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
-    <div id="candidate-intro"><span class="eyebrow">Candidate assessment</span><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</p>
+<section class="content-section recruiter-shell is-narrow" id="candidate-assessment" data-monitor-focus="{{ assessment.monitor_focus|yesno:'true,false' }}" data-use-fullscreen="{{ assessment.use_fullscreen|yesno:'true,false' }}" data-restrict-clipboard="{{ assessment.restrict_clipboard|yesno:'true,false' }}" data-start-url="{% url 'pages:recruiter-candidate-start' assessment.share_token %}">
+    <div id="candidate-intro"><h1>{{ assessment.title }}</h1><p>{{ assessment.organization }}{% if assessment.role_title %} · {{ assessment.role_title }}{% endif %}</p>
     <article class="card recruiter-panel"><p>{{ question_total }} questions · {{ candidate_duration }} minutes · One attempt per account</p><p>Skills: {{ skills|join:", " }}</p>{% if assessment.instructions %}<p class="recruiter-instructions">{{ assessment.instructions }}</p>{% endif %}
     {% if assessment.potential_questions and not submission %}<details open><summary><strong>What the challenges look like</strong></summary>
     <p>Every question provides the information you need. No specialised subject knowledge is required. Take your time with these examples before starting the timer.</p>

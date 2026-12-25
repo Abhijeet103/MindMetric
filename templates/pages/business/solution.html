@@ -1,16 +1,59 @@
 {% extends "business_base.html" %}
 {% block content %}
-<section class="business-hero business-detail-hero"><div class="business-hero-copy"><p class="business-kicker">{{ solution.label }}</p><h1>{{ solution.title }}</h1><p>{{ solution.intro }}</p><div class="business-actions">{% if solution_key == 'recruiting' %}<a class="button" href="{% url 'account_signup' %}?as=recruiter&amp;next=/recruiter/">Create recruiter account</a><a class="button-secondary" href="{% url 'pages:login' %}?as=recruiter">Sign in to recruiter workspace</a>{% else %}<a class="button" href="{% url 'pages:business-request' %}?for={{ solution_key }}">{{ solution.cta }}</a><a class="button-secondary" href="https://demo.mindmetric.store/" target="_blank" rel="noopener noreferrer">Explore the demo portal ↗</a>{% endif %}</div></div><aside class="business-feature-preview"><h2>{% if solution_key == 'recruiting' %}100 free candidate credits{% else %}A dedicated portal for your learners{% endif %}</h2><p>{% if solution_key == 'recruiting' %}Create an assessment, share it and use one credit when a candidate starts. Review results in the recruiter workspace.{% else %}Your organization's dedicated website brings enrollment, practice modules and participant progress together. We configure the portal and access plan with you.{% endif %}</p></aside></section>
-<section class="business-section"><h2>How it works</h2><div class="business-solution-grid">{% for title, detail in solution.features %}<article class="business-card"><h3>{{ title }}</h3><p>{{ detail }}</p></article>{% endfor %}</div></section>
-{% if solution_key == 'recruiting' %}<section class="business-section"><h2>Intellectual potential takes many forms</h2><div class="business-solution-grid">
-<article class="business-card"><h3>Fluid reasoning</h3><p>Discover unfamiliar relationships and abstract rules.</p></article>
-<article class="business-card"><h3>Learning ability</h3><p>Learn an invented system and apply it to new and combined tasks.</p></article>
-<article class="business-card"><h3>Working memory</h3><p>Retain briefly displayed information and mentally transform it.</p></article>
-<article class="business-card"><h3>Cognitive flexibility</h3><p>Switch between changing rules while maintaining accuracy.</p></article>
-<article class="business-card"><h3>Spatial reasoning</h3><p>Understand how positions and shapes relate under transformations.</p></article>
-<article class="business-card"><h3>Critical reasoning</h3><p>Evaluate conclusions using only the evidence provided.</p></article>
-<article class="business-card"><h3>Unfamiliar problem-solving</h3><p>Find solutions under new constraints, rules and objectives.</p></article>
-<article class="business-card"><h3>Visual attention</h3><p>Identify targets, feature combinations and changes in visual information.</p></article>
-</div></section><section class="business-section"><h2>Use assessment evidence responsibly</h2><p class="business-long-copy">Scores describe performance on these particular reasoning tasks. The cognitive potential assessment is an early-stage screening tool designed for piloting and employer validation in relevant roles. Consider candidate accessibility needs and combine results with other job-relevant evidence.</p><p class="business-long-copy">For roles that require specific knowledge, create a separate skills assessment using your own questions.</p></section>{% elif solution_key == 'universities' %}<section class="business-section"><h2>Support your career services and placement preparation</h2><p class="business-long-copy">Organize aptitude exercises for campus placement, internship recruitment and graduate schemes. Students can practise numerical, verbal, logical and spatial reasoning, get a diagnostic score and follow a study plan. Career centres can use their own portal to distribute access and monitor completed timed practice.</p><p class="business-long-copy">Use employer preparation guides to help students plan for individual applications. Start with a department or graduating cohort and expand access as your placement programme grows.</p><a href="{% url 'pages:employer-guides' %}">See employer preparation guides →</a></section><section class="business-section"><h2>Partner on cognitive assessment research</h2><p class="business-long-copy">Universities can run voluntary research pilots of our experimental cognitive battery, collect pseudonymous task-level responses, and compare results with independently administered benchmark instruments. Contact us to arrange an institutional research workspace.</p><a class="button-secondary" href="{% url 'pages:business-request' %}?for=universities">Discuss a research pilot</a></section>{% elif solution_key == 'training-providers' %}<section class="business-section"><h2>Run a repeatable training programme</h2><p class="business-long-copy">Use a private organization portal for employee development, aptitude coaching or employability workshops. Allocate relevant skills practice and invite your cohorts. Review completed assessments to guide future teaching sessions.</p></section>{% endif %}
-<section class="business-section business-cta-section"><div><h2>Get started with MindMetric</h2><p>{% if solution_key == 'recruiting' %}Create a recruiter account and start exploring cognitive potential.{% else %}Tell us about your organization and the cohort you'd like to support.{% endif %}</p></div>{% if solution_key == 'recruiting' %}<a class="button" href="{% url 'account_signup' %}?as=recruiter&amp;next=/recruiter/">Start with free credits</a>{% else %}<a class="button" href="{% url 'pages:business-request' %}?for={{ solution_key }}">{{ solution.cta }}</a>{% endif %}</section>
+<div class="landing">
+    <section class="landing-hero" aria-labelledby="solution-title">
+        <div class="landing-hero-copy">
+            <h1 id="solution-title">{{ solution.headline }}</h1>
+            <p class="landing-lede">{{ solution.lede }}</p>
+            <div class="business-actions">
+                {% if solution_key == 'recruiting' %}
+                <a class="button" href="{% url 'account_signup' %}?as=recruiter&amp;next=/recruiter/">Start with 100 free credits</a>
+                <a class="button-secondary" href="{% url 'pages:login' %}?as=recruiter">Sign in</a>
+                {% else %}
+                <a class="button" href="{% url 'pages:business-request' %}?for={{ solution_key }}">{{ solution.cta }}</a>
+                <a class="button-secondary" href="https://demo.mindmetric.store/" target="_blank" rel="noopener noreferrer">Explore the demo portal ↗</a>
+                {% endif %}
+            </div>
+            <p class="business-note">{% if solution_key == 'recruiting' %}One credit covers one candidate who starts. Credits never renew automatically.{% else %}We configure the portal and access plan with you.{% endif %}</p>
+        </div>
+        {% if solution_key == 'recruiting' %}{% include "pages/business/_preview_results.html" %}{% else %}{% include "pages/business/_preview_cohort.html" %}{% endif %}
+    </section>
+
+    <section class="landing-section" aria-labelledby="solution-features-title">
+        <div class="landing-section-head"><h2 id="solution-features-title">{% if solution_key == 'recruiting' %}How it helps you hire{% else %}What your organization gets{% endif %}</h2></div>
+        <ul class="landing-steps">{% for title, detail in solution.features %}<li><h3>{{ title }}</h3><p>{{ detail }}</p></li>{% endfor %}</ul>
+    </section>
+
+    {% if solution_key == 'recruiting' %}
+    <section class="landing-section" aria-labelledby="solution-domains-title">
+        <div class="landing-section-head"><h2 id="solution-domains-title">Eight kinds of thinking, one assessment</h2></div>
+        <dl class="business-domains">
+            <div><dt>Fluid reasoning</dt><dd>Discover unfamiliar relationships and abstract rules.</dd></div>
+            <div><dt>Learning ability</dt><dd>Learn an invented system and apply it to new and combined tasks.</dd></div>
+            <div><dt>Working memory</dt><dd>Retain briefly displayed information and mentally transform it.</dd></div>
+            <div><dt>Cognitive flexibility</dt><dd>Switch between changing rules while maintaining accuracy.</dd></div>
+            <div><dt>Spatial reasoning</dt><dd>Understand how positions and shapes relate under transformations.</dd></div>
+            <div><dt>Critical reasoning</dt><dd>Evaluate conclusions using only the evidence provided.</dd></div>
+            <div><dt>Unfamiliar problem-solving</dt><dd>Find solutions under new constraints, rules and objectives.</dd></div>
+            <div><dt>Visual attention</dt><dd>Identify targets, feature combinations and changes in visual information.</dd></div>
+        </dl>
+    </section>
+    <section class="business-split">
+        <div><h2>Use assessment evidence responsibly</h2><p>Scores describe performance on these particular reasoning tasks. The cognitive potential assessment is an early-stage screening tool designed for piloting and employer validation in relevant roles. Consider candidate accessibility needs and combine results with other job-relevant evidence.</p></div>
+        <div><h2>Hiring for specific knowledge?</h2><p>For roles that require specific knowledge, create a separate skills assessment using your own questions. Upload a spreadsheet and check every answer key before you share it.</p></div>
+    </section>
+    {% elif solution_key == 'universities' %}
+    <section class="business-split">
+        <div><h2>Support your career services and placement preparation</h2><p>Organize aptitude exercises for campus placement, internship recruitment and graduate schemes. Students can practise numerical, verbal, logical and spatial reasoning, get a diagnostic score and follow a study plan.</p><p>Start with a department or graduating cohort and expand access as your placement programme grows.</p><a class="business-text-link" href="{% url 'pages:employer-guides' %}">See employer preparation guides →</a></div>
+        <div><h2>Partner on cognitive assessment research</h2><p>Universities can run voluntary research pilots of our experimental cognitive battery, collect pseudonymous task-level responses, and compare results with independently administered benchmark instruments.</p><a class="business-text-link" href="{% url 'pages:business-request' %}?for=universities">Discuss a research pilot →</a></div>
+    </section>
+    {% elif solution_key == 'training-providers' %}
+    <section class="landing-section"><div class="landing-section-head"><h2>Run a repeatable training programme</h2></div><p class="business-long-copy">Use a private organization portal for employee development, aptitude coaching or employability workshops. Allocate relevant skills practice and invite your cohorts. Review completed assessments to guide future teaching sessions.</p></section>
+    {% endif %}
+
+    <section class="landing-cta" aria-labelledby="solution-cta-title">
+        <div><h2 id="solution-cta-title">{% if solution_key == 'recruiting' %}Try it with your next role.{% elif solution_key == 'universities' %}Start with one cohort.{% else %}Set up your next programme.{% endif %}</h2><p>{% if solution_key == 'recruiting' %}Create an assessment, share the link and review results in one workspace.{% else %}Tell us about your organization and the learners you'd like to support.{% endif %}</p></div>
+        {% if solution_key == 'recruiting' %}<a class="button" href="{% url 'account_signup' %}?as=recruiter&amp;next=/recruiter/">Create recruiter account</a>{% else %}<a class="button" href="{% url 'pages:business-request' %}?for={{ solution_key }}">{{ solution.cta }}</a>{% endif %}
+    </section>
+</div>
 {% endblock %}

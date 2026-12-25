@@ -1,0 +1,5 @@
+<nav class="business-choices" aria-label="Assessment type">
+    {% if potential_available %}<a class="business-choice" href="{% url 'pages:recruiter-potential-create' %}"{% if choice == 'potential' %} aria-current="page"{% endif %}><strong>Cognitive potential</strong><small>Eight reasoning domains. Every candidate gets the same questions.</small></a>{% endif %}
+    <a class="business-choice" href="{% url 'pages:recruiter-create' %}"{% if choice == 'skills' %} aria-current="page"{% endif %}><strong>Role skills</strong><small>Pick tests and sections. Questions are generated for each candidate.</small></a>
+    <a class="business-choice" href="{% url 'pages:recruiter-upload' %}"{% if choice == 'upload' %} aria-current="page"{% endif %}><strong>Your own questions</strong><small>Upload an Excel or CSV question bank.</small></a>
+</nav>

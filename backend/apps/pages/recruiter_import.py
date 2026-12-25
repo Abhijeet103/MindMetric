@@ -16,7 +16,7 @@ from django.views.decorators.cache import never_cache
 
 from .models import RecruiterAssessment, RecruiterQuestionImport
 from .question_import import (FIELD_LABELS, MAPPING_FIELDS, ImportProblem, default_mapping, read_upload, validate_questions)
-from .recruiter import RecruiterAssessmentForm, RecruiterOnlyMixin, RequiresCreditsMixin, current_tenant
+from .recruiter import RecruiterAssessmentForm, RecruiterOnlyMixin, RequiresCreditsMixin, current_tenant, potential_available
 
 
 class QuestionUploadForm(forms.Form):
@@ -78,7 +78,7 @@ def mapping_context(draft, form, sheet_index, header_row):
 @method_decorator(never_cache, name="dispatch")
 class RecruiterQuestionUploadView(RecruiterOnlyMixin, RequiresCreditsMixin, View):
     def get(self, request):
-        return render(request, "pages/recruiter/upload.html", {"page_title": "Upload custom assessment | MindMetric", "form": QuestionUploadForm()})
+        return render(request, "pages/recruiter/upload.html", {"page_title": "Upload custom assessment | MindMetric", "form": QuestionUploadForm(), "potential_available": potential_available(current_tenant(request))})
 
     def post(self, request):
         form = QuestionUploadForm(request.POST, request.FILES)
@@ -92,7 +92,7 @@ class RecruiterQuestionUploadView(RecruiterOnlyMixin, RequiresCreditsMixin, View
                 RecruiterQuestionImport.objects.filter(recruiter=request.user, tenant=tenant, expires_at__lte=timezone.now()).delete()
                 draft = RecruiterQuestionImport.objects.create(tenant=tenant, recruiter=request.user, filename=form.cleaned_data["workbook"].name[:255], sheets=sheets, expires_at=timezone.now()+timedelta(hours=1))
                 return redirect("pages:recruiter-import-map", import_id=draft.pk)
-        return render(request, "pages/recruiter/upload.html", {"page_title": "Upload custom assessment | MindMetric", "form": form}, status=400)
+        return render(request, "pages/recruiter/upload.html", {"page_title": "Upload custom assessment | MindMetric", "form": form, "potential_available": potential_available(current_tenant(request))}, status=400)
 
 
 @method_decorator(never_cache, name="dispatch")
