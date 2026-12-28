@@ -37,6 +37,7 @@
             data-assessment-type="{{ assessment_slug }}"
             data-section-key="{{ section.key }}"
             data-total-questions="{{ section.practice_previews|length }}"
+            data-test-question-count="{{ section.test_question_count }}"
             data-mode="{{ section.mode }}"
             data-time-limit-seconds="{{ section.time_limit_seconds }}"
             data-practice-solved="{{ section.practice_questions_solved }}"
@@ -44,6 +45,7 @@
             data-dashboard-url="{% url 'pages:dashboard' %}"
             data-return-url="{% url 'pages:assessment-section-detail' assessment_slug section.key %}?mode=practice"
             data-test-setup-url="{{ section.test_setup_url }}"
+            data-login-url="{% url 'pages:login' %}"
             data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}"
             data-practice-progress-url="{% url 'practice-progress' %}"
         >
@@ -108,7 +110,7 @@
                 <p class="muted test-label">{% t "Test mode" %}</p>
                 <h3>{% t "Enter fullscreen to begin" %}</h3>
                 <p class="muted">{% t "The timer starts when the test opens fullscreen. You can't pause once it begins." %}</p>
-                <button type="button" class="button" data-test-fullscreen-start>{% t "Enter fullscreen and start" %}</button>
+                <button type="button" class="button" data-test-fullscreen-start>{% if request.user.is_authenticated %}{% t "Enter fullscreen and start" %}{% else %}{% t "Sign in to start test" %}{% endif %}</button>
             </div>
 
             <div class="test-stage full-test-stage" data-test-stage="context" hidden>

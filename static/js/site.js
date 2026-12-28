@@ -649,7 +649,9 @@ function initSectionPlayer() {
 
   const updateProgress = () => {
     const questions = getQuestions();
-    const total = questions.length;
+    const total = isTestMode() && !testSetupLoaded
+      ? Number(player.dataset.testQuestionCount || 0)
+      : questions.length;
     const displayIndex = Math.min(currentIndex + 1, total || 1);
     if (progressEl) {
       progressEl.textContent = tr("Question {n} of {total}", {n: displayIndex, total});
@@ -724,6 +726,15 @@ function initSectionPlayer() {
     if (testSetupLoaded) {
       return true;
     }
+    const signInForTest = () => {
+      const destination = new URL(window.location.href);
+      destination.searchParams.set("mode", "test");
+      const login = new URL(player.dataset.loginUrl, window.location.origin);
+      login.searchParams.set("next", destination.pathname + destination.search);
+      window.location.assign(login.href);
+      return false;
+    };
+    if (player.dataset.authenticated === "false") return signInForTest();
     const response = await fetch(player.dataset.testSetupUrl, {
       method: "POST",
       headers: {
@@ -731,6 +742,10 @@ function initSectionPlayer() {
         "X-Requested-With": "XMLHttpRequest",
       },
     });
+    if (response.redirected || response.status === 401) return signInForTest();
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+      throw new Error(tr("Could not start test mode."));
+    }
     const payload = await response.json();
     if (!response.ok) {
       const error = new Error(payload.detail || tr("Could not start test mode."));
@@ -864,11 +879,11 @@ function initSectionPlayer() {
 
   const renderQuestion = () => {
     const questions = getQuestions();
-    const item = normalizePlayerQuestion(questions[currentIndex]);
-    if (!item) {
+    if (currentIndex >= questions.length) {
       finishPlayer();
       return;
     }
+    const item = normalizePlayerQuestion(questions[currentIndex]);
 
     practiceReviewing = false;
     updateProgress();

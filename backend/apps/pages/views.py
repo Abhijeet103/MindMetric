@@ -1146,6 +1146,11 @@ class SectionDetailPageView(TemplateView):
 class SectionTestSetupView(LoginRequiredMixin, View):
     login_url = "/login/"
 
+    def handle_no_permission(self):
+        if self.request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"detail": "Sign in to start a timed test."}, status=401)
+        return super().handle_no_permission()
+
     def post(self, request, *args, **kwargs):
         assessment_type = kwargs.get("assessment_slug", ASSESSMENT_PREPGIA)
         if not tenant_allows_assessment(_current_tenant(request), assessment_type):

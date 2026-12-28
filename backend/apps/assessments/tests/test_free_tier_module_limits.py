@@ -153,6 +153,17 @@ class FreeTierModuleLimitTests(TestCase):
         self.assertIn("Sign in", response.json()["detail"])
         self.assertFalse(SectionProgress.objects.filter(user=self.user).exists())
 
+    def test_guest_timed_setup_returns_json_instead_of_login_html(self):
+        response = self.client.post(
+            "/practice/prepgia/modules/reasoning/test-setup/",
+            HTTP_HOST=self.tenant.primary_domain,
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("Location", response)
+        self.assertIn("Sign in", response.json()["detail"])
+        self.assertFalse(Attempt.objects.filter(tenant=self.tenant).exists())
+
     def test_authenticated_practice_save_persists_progress(self):
         self.client.force_login(self.user)
         response = self.client.post(
