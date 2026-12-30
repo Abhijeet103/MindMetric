@@ -2,7 +2,7 @@
 {% load static %}
 {% block content %}
 <section class="content-section recruiter-shell">
-    <header class="recruiter-toolbar"><div><h1>{{ tenant.name }}</h1><p class="muted">Manage learner access and review practice activity.</p></div><a class="button-secondary" href="{% url 'pages:practice' %}">Open learner portal ↗</a></header>
+    <header class="recruiter-toolbar"><div><h1>{{ tenant.name }}</h1><p class="muted">Manage learner access and review practice activity.</p></div></header>
 
     <dl class="business-stats">
         <div><dt>Learners joined</dt><dd>{{ joined_count }}</dd></div>

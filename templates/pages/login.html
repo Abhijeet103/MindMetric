@@ -5,14 +5,12 @@
     <div class="login-layout">
         <article class="card login-panel">
             <span class="eyebrow">Sign in</span>
-            <h1 class="section-title">{% if recruiter_login %}Recruiter sign in{% else %}Welcome back{% endif %}</h1>
-            <nav class="login-role-switch" aria-label="Sign in account type">
-                <a href="{% url 'pages:login' %}"{% if not recruiter_login %} aria-current="true"{% endif %}>Student</a>
-                <a href="{% url 'pages:login' %}?as=recruiter"{% if recruiter_login %} aria-current="true"{% endif %}>Recruiter</a>
-            </nav>
+            <h1 class="section-title">{% if recruiter_login %}Recruiter sign in{% elif university_login %}University sign in{% else %}Welcome back{% endif %}</h1>
             {% if recruiter_login %}
                 <p class="section-copy">Hire for the mind. Discover how candidates reason, recognise patterns and solve unfamiliar problems.</p>
                 <p class="login-context"><strong>New recruiter accounts get 100 free candidate credits.</strong> <a href="/accounts/signup/?as=recruiter">Create a recruiter account</a></p>
+            {% elif university_login %}
+                <p class="section-copy">Sign in with your {{ request.tenant.name }} administrator account to manage learners and research pilots.</p>
             {% elif next_value and "full-test" in next_value %}
                 <p class="login-context">Sign in to take your free timed full test. It takes under a minute to create an account.</p>
             {% elif next_value %}
@@ -55,7 +53,7 @@
                 <a class="login-forgot" href="{% url 'account_reset_password' %}">Forgot your password?</a>
             </form>
 
-            <p class="login-switch">New here? <a href="/accounts/signup/{% if next_value %}?next={{ next_value|urlencode }}{% endif %}">Create a free account</a></p>
+            {% if not recruiter_login and not university_login %}<p class="login-switch">New here? <a href="/accounts/signup/{% if next_value %}?next={{ next_value|urlencode }}{% endif %}">Create a free account</a></p>{% endif %}
         </article>
     </div>
 </section>

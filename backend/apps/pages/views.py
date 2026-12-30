@@ -1221,20 +1221,22 @@ class LoginPageView(View):
 
     def _context(self, request, form):
         next_value = request.GET.get("next") or request.POST.get("next") or ("/recruiter/" if request.GET.get("as") == "recruiter" else "")
+        recruiter_login = request.GET.get("as") == "recruiter" or next_value.startswith("/recruiter/")
+        university_login = next_value.startswith("/business/workspace/")
         google_path = "/accounts/google/login/" + ("?" + urlencode({"next": next_value}) if next_value else "")
         return {
             "page_title": "Login | MindMetric",
             "meta_description": "Sign in to MindMetric with email and password or continue with Google.",
             "google_login_path": google_path,
-            "recruiter_login": self.request.GET.get("as") == "recruiter",
-            "login_base": "business_base.html" if self.request.GET.get("as") == "recruiter" or next_value.startswith("/business/workspace/") else "base.html",
+            "recruiter_login": recruiter_login,
+            "university_login": university_login,
+            "login_base": "business_base.html" if recruiter_login or university_login else "base.html",
             "form": form,
             "next_value": next_value,
         }
 
 
 class DashboardPageView(LoginRequiredMixin, TemplateView):
-    # Recruiter accounts can still open the practice dashboard from their account menu.
     template_name = "pages/dashboard.html"
     login_url = "/login/"
 

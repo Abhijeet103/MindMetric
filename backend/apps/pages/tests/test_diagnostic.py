@@ -22,6 +22,17 @@ class DiagnosticJourneyTests(TestCase):
         self.assertEqual(response.status_code, 302)
         return PreparationDiagnostic.objects.latest("started_at")
 
+    def test_recruiter_login_does_not_claim_guest_practice(self):
+        diagnostic = self.start()
+        diagnostic.completed_at = timezone.now()
+        diagnostic.save(update_fields=["completed_at"])
+        recruiter = get_user_model().objects.create_user(email="hr@example.com", password="password123",
+                                                        account_type="recruiter", tenant=get_default_tenant())
+        response = self.client.post("/login/?as=recruiter", {"login": recruiter.email, "password": "password123"})
+        self.assertRedirects(response, "/recruiter/", fetch_redirect_response=False)
+        diagnostic.refresh_from_db()
+        self.assertIsNone(diagnostic.user_id)
+
     def test_guest_completes_diagnostic_and_claims_plan(self):
         diagnostic = self.start()
         self.assertEqual(len(diagnostic.questions), 10)

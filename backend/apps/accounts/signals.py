@@ -29,6 +29,8 @@ def handle_user_signed_up(request, user, **kwargs):
 @receiver(user_logged_in)
 def handle_user_logged_in(sender, request, user, **kwargs):
     bind_session_to_tenant(request)
-    from backend.apps.pages.diagnostic import claim_guest_diagnostics
-    claim_guest_diagnostics(request, user)
+    if not user.is_recruiter and not user.is_tenant_admin:
+        from backend.apps.pages.diagnostic import claim_guest_diagnostics
+
+        claim_guest_diagnostics(request, user)
     _queue_welcome_email_once(user)

@@ -55,9 +55,9 @@
             <nav class="nav" aria-label="User navigation">
                 <div class="nav-links">
                     <a href="{% url 'pages:practice' %}" data-show-loader class="{% if request.resolver_match.view_name == 'pages:practice' or request.resolver_match.view_name == 'pages:assessment-practice' or request.resolver_match.view_name == 'pages:section-detail' or request.resolver_match.view_name == 'pages:assessment-section-detail' or request.resolver_match.view_name == 'pages:full-test' or request.resolver_match.view_name == 'pages:assessment-full-test' %}is-active{% endif %}">Tests</a>
-                    {% if request.tenant.tenant_type == 'institution' and request.user.is_tenant_admin %}<a href="{% url 'pages:institution-workspace' %}">Manage learners</a>{% elif request.tenant.tenant_type != 'institution' %}<a href="{% url 'pages:business-home' %}" class="nav-link-secondary">For organizations ↗</a>{% endif %}
+                    {% if request.tenant.tenant_type == 'institution' and request.user.is_tenant_admin %}<a href="{% url 'pages:institution-workspace' %}">Manage learners</a>{% elif not request.user.is_authenticated and request.tenant.tenant_type != 'institution' %}<a href="{% url 'pages:business-home' %}" class="nav-link-secondary">For organizations ↗</a>{% endif %}
                     {% if request.user.is_authenticated %}
-                        <a href="{% if request.user.is_recruiter %}{% url 'pages:recruiter-dashboard' %}{% else %}{% url 'pages:dashboard' %}{% endif %}" data-show-loader class="{% if request.resolver_match.view_name == 'pages:dashboard' %}is-active{% endif %}">Dashboard</a>
+                        <a href="{% url 'pages:dashboard' %}" data-show-loader class="{% if request.resolver_match.view_name == 'pages:dashboard' %}is-active{% endif %}">Dashboard</a>
                     {% else %}
                         <a href="{% url 'pages:pricing' %}" data-show-loader class="nav-link-secondary {% if request.resolver_match.view_name == 'pages:pricing' %}is-active{% endif %}">Pricing</a>
                         <a href="{% url 'pages:login' %}" data-show-loader class="nav-link-secondary {% if request.resolver_match.view_name == 'pages:login' %}is-active{% endif %}">Sign in</a>
@@ -103,14 +103,16 @@
                                 <li><a href="{% url 'pages:practice' %}" data-show-loader>All tests</a></li>
                                 <li><a href="{% url 'pages:company-lookup' %}" data-show-loader>Company lookup</a></li>
                                 <li><a href="{{ public_site_url }}{% url 'pages:employer-guides' %}">Employer guides</a></li>
-                                <li><a href="{{ public_site_url }}{% url 'pages:business-home' %}">For organizations</a></li>
-                                <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}">Universities and placement cells</a></li>
-                                <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}">Training providers</a></li>
+                                {% if not request.user.is_authenticated and request.tenant.tenant_type != 'institution' %}
+                                    <li><a href="{{ public_site_url }}{% url 'pages:business-home' %}">For organizations</a></li>
+                                    <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'universities' %}">Universities and placement cells</a></li>
+                                    <li><a href="{{ public_site_url }}{% url 'pages:business-solution' 'training-providers' %}">Training providers</a></li>
+                                {% endif %}
                                 {% if thomas_gia_blog_url %}
                                     <li><a href="{{ thomas_gia_blog_url }}" target="_blank" rel="noopener noreferrer">Thomas GIA guide</a></li>
                                 {% endif %}
                                 {% if request.user.is_authenticated %}
-                                    <li><a href="{% if request.user.is_recruiter %}{% url 'pages:recruiter-dashboard' %}{% else %}{% url 'pages:dashboard' %}{% endif %}" data-show-loader>Dashboard</a></li>
+                                    <li><a href="{% url 'pages:dashboard' %}" data-show-loader>Dashboard</a></li>
                                     {% if request.effective_access_active %}
                                         <li><a href="{% url 'pages:subscription' %}" data-show-loader>Subscription</a></li>
                                     {% else %}

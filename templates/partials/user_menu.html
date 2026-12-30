@@ -11,19 +11,28 @@
         {% if request.user.is_authenticated %}
             <div class="user-menu-meta">
                 <strong>{{ request.user.email }}</strong>
-                <span class="role-chip role-{{ request.effective_role }}">{{ request.effective_role_label }}</span>
-                {% if request.effective_access_expires_at %}
-                    <span class="muted">
-                        {% if request.effective_access_tenant_managed %}Access through {{ request.effective_access_source_label }} until{% else %}Subscription valid until{% endif %}
-                        {{ request.effective_access_expires_at|date:"d M Y H:i" }}
-                    </span>
+                {% if organization_workspace or request.workspace == "university" %}
+                    <span class="muted">{{ request.tenant.name }} · Administrator</span>
+                {% elif request.user.is_recruiter %}
+                    <span class="muted">Recruiter{% if request.user.organization %} · {{ request.user.organization }}{% endif %}</span>
                 {% else %}
-                    <span class="muted">No active subscription</span>
+                    <span class="role-chip role-{{ request.effective_role }}">{{ request.effective_role_label }}</span>
+                    {% if request.effective_access_expires_at %}
+                        <span class="muted">
+                            {% if request.effective_access_tenant_managed %}Access through {{ request.effective_access_source_label }} until{% else %}Subscription valid until{% endif %}
+                            {{ request.effective_access_expires_at|date:"d M Y H:i" }}
+                        </span>
+                    {% else %}
+                        <span class="muted">No active subscription</span>
+                    {% endif %}
                 {% endif %}
             </div>
             <div class="user-menu-links">
-                {% if request.user.is_recruiter %}<a href="{% url 'pages:recruiter-dashboard' %}">Recruiter dashboard</a><a href="{% url 'pages:dashboard' %}">Practice dashboard</a>{% endif %}
-                {% if request.effective_access_active %}
+                {% if organization_workspace or request.workspace == "university" %}
+                    <a href="{% url 'pages:pilot-list' %}">Research pilots</a>
+                {% elif request.user.is_recruiter %}
+                    <a href="{% url 'pages:recruiter-credits' %}">Candidate credits</a>
+                {% elif request.effective_access_active %}
                     <a href="{% url 'pages:subscription' %}" data-show-loader>Subscription</a>
                 {% else %}
                     <a href="{% url 'pages:pricing' %}" data-show-loader>Pricing</a>
@@ -32,6 +41,8 @@
             </div>
             <form method="post" action="{% url 'account_logout' %}" class="user-menu-form" data-show-loader>
                 {% csrf_token %}
+                {% if request.workspace == "recruiter" %}<input type="hidden" name="next" value="{% url 'pages:login' %}?as=recruiter">
+                {% elif request.workspace == "university" %}<input type="hidden" name="next" value="{% url 'pages:login' %}?next={% url 'pages:institution-workspace' %}">{% endif %}
                 <button type="submit" class="button user-menu-button">Sign out</button>
             </form>
         {% else %}

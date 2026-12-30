@@ -5543,31 +5543,6 @@ a.home-area-card:hover {
   line-height: 1.5;
 }
 .login-context, .login-panel > .section-copy { margin-bottom: 18px; }
-.login-role-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin: 16px 0 18px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg, transparent);
-}
-.login-role-switch a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  border-radius: calc(var(--radius-sm) - 3px);
-  color: var(--ink-muted);
-  font-weight: 600;
-  font-size: 0.95rem;
-  text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.login-role-switch a:hover { color: var(--ink); background: var(--teal-tint); }
-.login-role-switch a[aria-current="true"] { background: var(--teal); color: #fff; }
-.login-role-switch a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .login-google { width: 100%; gap: 10px; }
 .login-forgot { justify-self: center; font-size: 0.9rem; color: var(--teal); font-weight: 500; }
 .login-switch { margin: 16px 0 0; text-align: center; font-size: 0.92rem; color: var(--ink-muted); }

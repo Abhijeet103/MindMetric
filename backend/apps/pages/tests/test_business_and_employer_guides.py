@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from backend.apps.pages.employer_guides import draft_from_research
 from backend.apps.pages.models import EmployerPreparationGuide, HiringResearch, SaleInquiry
-from backend.apps.tenants.models import Tenant, TenantEnrollmentCode, TenantStudentInvite, TenantMembership
+from backend.apps.tenants.models import Tenant, TenantEnrollmentCode, TenantStudentInvite, TenantMembership, TenantUser
 from backend.apps.tenants.utils import get_default_tenant
 
 User = get_user_model()
@@ -60,7 +60,13 @@ class BusinessPagesTests(TestCase):
             self.assertContains(response, "index,follow")
             self.assertContains(response, "Candidate practice")
             self.assertContains(self.client.get("/sitemap.xml"), path)
-        self.assertContains(self.client.get("/business/universities/"), "https://demo.mindmetric.store/")
+        university = self.client.get("/business/universities/")
+        self.assertContains(university, "https://demo.mindmetric.store/")
+        self.assertNotContains(university, "?as=recruiter")
+        self.assertNotContains(university, "/business/recruiting/")
+        recruiting = self.client.get("/business/recruiting/")
+        self.assertNotContains(recruiting, "/business/universities/")
+        self.assertNotContains(recruiting, "Sign in to view practice history")
 
     @patch("backend.apps.pages.business.send_sale_inquiry_notification")
     def test_workspace_request_is_saved_for_provisioning(self, notification):
@@ -89,6 +95,29 @@ class InstitutionWorkspaceTests(TestCase):
         self.host = {"HTTP_HOST": self.tenant.primary_domain}
         self.path = reverse("pages:institution-workspace")
         self.client.force_login(self.manager)
+
+    def test_recruiter_cannot_join_an_institution_as_a_learner(self):
+        recruiter = User.objects.create_user(email="hr@example.com", password="password123",
+                                             account_type="recruiter", tenant=get_default_tenant())
+        client = Client()
+        response = client.post("/login/", {"login": recruiter.email, "password": "password123"},
+                               follow=True, **self.host)
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("_auth_user_id", client.session)
+        self.assertFalse(TenantUser.objects.filter(identity=recruiter, tenant=self.tenant).exists())
+        self.assertFalse(TenantMembership.objects.filter(user=recruiter).exists())
+
+    def test_university_manager_navigation_is_isolated(self):
+        page = self.client.get(self.path, **self.host)
+        self.assertContains(page, "Research pilots")
+        for text in ('href="/practice/"', "Recruiting", "No active subscription", 'href="/pricing/"'):
+            self.assertNotContains(page, text)
+        for path in ("/", "/recruiter/", "/practice/", "/dashboard/"):
+            self.assertRedirects(self.client.get(path, **self.host), self.path, fetch_redirect_response=False)
+        self.client.logout()
+        login = self.client.get("/login/", {"next": self.path}, **self.host)
+        self.assertContains(login, "University sign in")
+        self.assertNotContains(login, "Recruiter sign in")
 
     def test_admin_invites_learner_and_creates_code_with_tenant_scope(self):
         self.assertContains(self.client.get(self.path, **self.host), "Example College")

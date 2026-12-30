@@ -154,15 +154,49 @@ class RecruiterFlowTests(TestCase):
         page = self.client.get(reverse("pages:login"), {"as": "recruiter"}, **self.host)
         self.assertContains(page, "Recruiter sign in")
         self.assertContains(page, 'name="next" value="/recruiter/"')
-        self.assertContains(self.client.get("/accounts/signup/", **self.host), "I am joining as")
+        self.assertNotContains(page, "login-role-switch")
+        for query, role in [("", "student"), ("?as=recruiter", "recruiter")]:
+            signup = self.client.get("/accounts/signup/" + query, **self.host)
+            self.assertContains(signup, f'name="account_type" value="{role}"')
+            self.assertNotContains(signup, '<select name="account_type"')
         response = self.client.post(reverse("pages:login")+"?as=recruiter", {"login": self.owner.email, "password": "password123"}, **self.host)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, self.dashboard)
 
+    def test_recruiter_menu_and_explicit_exit(self):
+        for path in (self.dashboard, self.create, "/recruiter/credits/"):
+            page = self.client.get(path, **self.host)
+            self.assertContains(page, "Candidate credits")
+            self.assertContains(page, "Sign out and go to practice")
+            for text in ("Practice dashboard", "No active subscription", 'href="/practice/"',
+                         'href="/pricing/"', 'href="/business/universities/"', 'href="/dashboard/"'):
+                self.assertNotContains(page, text)
+        self.assertRedirects(self.client.post("/accounts/logout/", {"next": "/"}, **self.host),
+                             "/", fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(self.client.get("/practice/", **self.host).status_code, 200)
+
+    def test_student_menu_stays_in_practice(self):
+        self.client.force_login(self.student)
+        response = self.client.get("/dashboard/", **self.host)
+        self.assertContains(response, 'href="/practice/"')
+        self.assertNotContains(response, 'href="/recruiter/')
+        self.assertNotContains(response, "For organizations")
+
+    def test_recruiter_login_cannot_continue_into_practice(self):
+        self.client.logout()
+        response = self.client.post("/login/?next=/dashboard/", {
+            "login": self.owner.email, "password": "password123",
+        }, follow=True, **self.host)
+        self.assertEqual(response.request["PATH_INFO"], self.dashboard)
+        self.assertNotContains(response, "Practice dashboard")
+
     def test_recruiter_dashboard_and_students_are_kept_out(self):
         self.assertContains(self.client.get(self.dashboard, **self.host), "Your assessments")
-        # Recruiters can also use the student practice space.
-        self.assertEqual(self.client.get(reverse("pages:dashboard"), **self.host).status_code, 200)
+        for path in ("/", "/practice/", "/dashboard/", "/subscription/", "/pricing/", "/business/universities/"):
+            self.assertRedirects(self.client.get(path, **self.host), self.dashboard, fetch_redirect_response=False)
+        for path in ("/api/tests/workshops/start/", "/api/billing/cancel/", "/applications/add/"):
+            self.assertEqual(self.client.post(path, **self.host).status_code, 403)
         self.client.force_login(self.student)
         for url in (self.dashboard, self.create, reverse("pages:recruiter-credits"), reverse("pages:recruiter-upload")):
             response = self.client.get(url, **self.host)

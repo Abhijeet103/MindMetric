@@ -61,6 +61,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "backend.apps.tenants.middleware.TenantSessionIsolationMiddleware",
+    "backend.apps.accounts.middleware.WorkspaceBoundaryMiddleware",
     "backend.apps.tenants.middleware.TenantUserMiddleware",
     "backend.apps.tenants.middleware.TenantAccessMiddleware",
     "backend.apps.billing.middleware.SubscriptionAccessMiddleware",
