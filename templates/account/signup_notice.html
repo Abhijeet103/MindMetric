@@ -1,0 +1,25 @@
+{% extends account_base|default:"base.html" %}
+{% block content %}
+<section class="content-section">
+    <div class="login-layout">
+        <article class="card login-panel">
+            {% if sent %}
+                <h1 class="section-title">Check your inbox</h1>
+                <p>Open the link sent to <strong>{{ email }}</strong> within 30 minutes to finish creating your account.</p>
+                <p class="muted">Check your spam folder. You can request another email after one minute.</p>
+                <form method="post" action="{% url 'account_signup' %}?as={{ role }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="email" value="{{ email }}">
+                    <input type="hidden" name="account_type" value="{{ role }}">
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                    <button class="button-secondary" type="submit">Resend verification link</button>
+                </form>
+            {% else %}
+                <h1 class="section-title">This link is no longer valid</h1>
+                <p>It may have expired or already been used. Request a new link or sign in if you already created your account.</p>
+            {% endif %}
+            <p><a href="{% url 'account_signup' %}{% if role == 'recruiter' or request.GET.as == 'recruiter' %}?as=recruiter{% endif %}">{% if sent %}Use a different email{% else %}Request a new link{% endif %}</a></p>
+        </article>
+    </div>
+</section>
+{% endblock %}

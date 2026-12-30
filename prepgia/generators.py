@@ -8,6 +8,7 @@ import random
 import uuid
 
 from backend.apps.assessments.models import WordMeaningItem
+from prepgia.spatial import FIGURES
 from prepgia.verbal_bank import VERBAL_BANK, unrelated_entries
 from prepgia import gia_languages as gl
 from prepgia.question_types import (
@@ -503,46 +504,41 @@ class WordMeaningGenerator(BaseQuestionGenerator):
 
 class SpatialVisualizationGenerator(BaseQuestionGenerator):
     section_type = "spatial_visualization"
-    # Every glyph must lack reflection symmetry; otherwise its mirror image is
-    # just a rotation of itself and the "different" answer becomes ambiguous.
-    LETTERS = ["F", "P", "R", "L", "b", "q"]
     ROTATIONS = [90, 180, 270]
 
     def generate(self, difficulty: str, seed: str, conn=None, language: str = "en") -> GeneratedQuestion:
         rng = self.rng(seed)
-        letters = rng.sample(self.LETTERS, 2)
-        pairs = []
-        match_count = 0
-        for letter in letters:
-            is_same = rng.choice([True, False])
-            if is_same:
-                match_count += 1
-            # As in the GIA, the second figure is always turned, so a match
-            # has to be confirmed by mental rotation rather than by sight.
-            pairs.append(
-                {
-                    "letter": letter,
-                    "same": is_same,
-                    "rotation": rng.choice(
-                        {"easy": [90, 180], "medium": self.ROTATIONS, "hard": [90, 270]}.get(
-                            difficulty, self.ROTATIONS
-                        )
-                    ),
-                }
-            )
+        figures = list(FIGURES)
+        if difficulty == "easy":
+            figures = figures[:5]
+        elif difficulty == "hard":
+            figures = figures[3:]
+        # Sample the count first so always choosing one has no advantage.
+        match_count = rng.randrange(3)
+        matches = rng.sample(range(2), match_count)
+        pairs = [
+            {
+                "figure": figure,
+                "orientation": 0 if difficulty == "easy" else rng.randrange(4) * 90,
+                "same": index in matches,
+                "rotation": rng.choice([90, 270] if difficulty == "hard" else self.ROTATIONS),
+            }
+            for index, figure in enumerate(rng.sample(figures, 2))
+        ]
 
         payload = {
             "question_id": str(uuid.uuid4()),
             "section_type": self.section_type,
             "prompt": {
-                "instruction": gl.SPATIAL_INSTRUCTION.get(language, "How many pairs show the same image?"),
+                "instruction": gl.SPATIAL_INSTRUCTION.get(language, "How many pairs match after rotation without flipping?"),
                 "letter_pairs": pairs,
                 "explanation": (
                     " ".join(gl.SPATIAL_PAIR_EXPLANATION[language][0 if pair["same"] else 1].format(n=i + 1) for i, pair in enumerate(pairs))
                     + gl.SPATIAL_TOTAL[language].format(count=match_count)
                     if language in gl.SPATIAL_INSTRUCTION
                     else " ".join(
-                        f"Pair {i + 1} is {'a rotated match' if pair['same'] else 'a rotated mirror image'}."
+                        f"Pair {i + 1} matches after a turn." if pair["same"]
+                        else f"Pair {i + 1} is mirrored. Turning it cannot make it match."
                         for i, pair in enumerate(pairs)
                     )
                     + f" Total matching pairs: {match_count}."

@@ -4,6 +4,7 @@ from unittest.mock import patch
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.urls import resolve, reverse
 
+from backend.apps.pages.guides import MODULE_GUIDES, get_module_guide_url
 from backend.apps.pages.seo import seo_context
 from backend.apps.pages.sitemaps import PublicPageSitemap
 
@@ -27,6 +28,16 @@ class GuidePageTests(SimpleTestCase):
         )
         self.tenant_resolver.start()
         self.addCleanup(self.tenant_resolver.stop)
+
+    def test_gia_examples_are_available_on_the_guide_and_individual_sections(self):
+        guide = self.client.get(reverse("pages:assessment-guide", args=["thomas-gia"]))
+        self.assertContains(guide, "data-gia-example=", count=5)
+        for key in MODULE_GUIDES["prepgia"]:
+            with self.subTest(key=key):
+                page = self.client.get(get_module_guide_url("prepgia", key))
+                for response in (guide, page):
+                    self.assertContains(response, f'data-gia-example="{key}"', count=1)
+                    self.assertContains(response, "<main", count=1)
 
     def test_thomas_gia_guide_renders_format_and_modules(self):
         response = self.client.get(reverse("pages:assessment-guide", args=["thomas-gia"]))

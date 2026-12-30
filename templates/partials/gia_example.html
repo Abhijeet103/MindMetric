@@ -1,0 +1,39 @@
+<section class="gia-example" data-gia-example="{{ key }}" aria-label="Free practice example">
+    <p class="guide-section-label">Try one · No sign-up</p>
+    {% if key == 'spatial_visualization' %}
+        <h3>How many pairs match after rotation without flipping?</h3>
+        <div class="spatial-pairs-wrap">
+            <div class="spatial-pair" style="--undo-turn:-90deg">
+                <svg class="shape-svg" viewBox="0 0 100 100" aria-label="Pair one, upper figure"><path d="M24 16V82H76V50"/></svg>
+                <svg class="shape-svg" viewBox="0 0 100 100" aria-label="Pair one, lower figure"><path d="M84 24H18V76H50"/></svg>
+            </div>
+            <div class="spatial-pair" style="--undo-turn:90deg">
+                <svg class="shape-svg" viewBox="0 0 100 100" aria-label="Pair two, upper figure"><path d="M26 84V16H76L60 44H26"/></svg>
+                <svg class="shape-svg" viewBox="0 0 100 100" aria-label="Pair two, lower figure"><path d="M84 26H16V76L44 60V26"/></svg>
+            </div>
+        </div>
+        <div class="gia-options" data-answer="1"><button>0</button><button>1</button><button>2</button></div>
+        <p hidden>One pair matches. Turn the lower hook left a quarter turn. Its short arm lines up. Turn the lower flag right a quarter turn and the flag still points the other way.</p>
+    {% elif key == 'word_meaning' %}
+        <h3>Which word is the odd one out?</h3>
+        <div class="gia-options" data-answer="Calm"><button>Rapid</button><button>Calm</button><button>Swift</button></div>
+        <p hidden>Rapid and swift both describe speed. Calm describes a peaceful state, so it is the odd one out.</p>
+    {% elif key == 'number_speed_accuracy' %}
+        <h3>Which number is furthest from the middle value?</h3>
+        <div class="gia-options" data-answer="13"><button>27</button><button>13</button><button>22</button></div>
+        <p hidden>In order, the numbers are 13, 22 and 27. The gaps from 22 are 9 and 5, so 13 is further away.</p>
+    {% elif key == 'reasoning' %}
+        <h3>Alex finished before Jo. Who finished later?</h3>
+        <div class="gia-options" data-answer="Jo"><button>Alex</button><button>Jo</button></div>
+        <p hidden>Alex finished first, so Jo finished later. In the timed exercise, remember the order before the statement disappears.</p>
+    {% elif key == 'perceptual_speed' %}
+        <h3>How many columns match, ignoring letter case?</h3>
+        <div class="pair-grid">
+            <span class="pair-cell">R<br>r</span><span class="pair-cell">B<br>d</span><span class="pair-cell">F<br>f</span><span class="pair-cell">G<br>g</span>
+        </div>
+        <div class="gia-options" data-answer="3"><button>0</button><button>1</button><button>2</button><button>3</button><button>4</button></div>
+        <p hidden>Three columns match. R, F and G are paired with their lowercase forms. The lowercase form of B is b.</p>
+    {% endif %}
+    <div role="status" aria-live="polite"></div>
+    <a href="{{ target }}?mode=practice" class="guide-text-link" hidden>Continue practising →</a>
+</section>

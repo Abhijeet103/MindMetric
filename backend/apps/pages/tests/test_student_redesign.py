@@ -23,7 +23,7 @@ class HomePageTests(TestCase):
         self.assertContains(response, reverse("pages:assessment-practice", args=["ccat"]))
         self.assertContains(response, reverse("pages:company-lookup"))
         picker = response.context["home_tests"]
-        self.assertEqual(picker[0]["key"], "ccat")
+        self.assertEqual(picker[0]["key"], "prepgia")
         self.assertTrue(all(item["url"] for item in picker))
         self.assertContains(response, f"All {len(picker)} tests")
         # The homepage drops the nav "Start free" button; other pages keep it.

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+{% block nav_cta %}{% if guide.assessment_type == 'prepgia' %}<a class="nav-cta" href="{{ practice_url }}">Practise</a>{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 <div class="guide-page">
     <a class="guide-back" href="{{ assessment_guide_url }}" data-show-loader>&larr; Back to {{ guide.title }}</a>
@@ -14,6 +15,9 @@
                 <a class="guide-text-link" href="#question-pattern">See the question pattern</a>
             </div>
         </div>
+        {% if guide.assessment_type == 'prepgia' %}
+        {% include 'partials/gia_example.html' with key=module.key target=practice_url only %}
+        {% else %}
         <div class="guide-facts guide-facts-compact" aria-label="Assessment context">
             {% for value, label in guide.facts %}
                 <div class="guide-fact">
@@ -22,10 +26,11 @@
                 </div>
             {% endfor %}
         </div>
+        {% endif %}
     </section>
 
     <div class="guide-layout">
-        <main class="guide-main">
+        <div class="guide-main">
             <section class="guide-content-card">
                 <div class="guide-content-header">
                     <p class="guide-section-label">What this section tests</p>
@@ -86,7 +91,7 @@
                     {% endfor %}
                 </div>
             </section>
-        </main>
+        </div>
 
         <aside class="guide-aside">
             <div class="guide-aside-card">

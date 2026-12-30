@@ -12,6 +12,7 @@ from django.utils import timezone
 from redis import Redis
 from redis.exceptions import RedisError
 
+from prepgia.spatial import display_pairs
 from backend.apps.accounts.models import User, UserRole
 from backend.apps.assessments.config import (
     ASSESSMENT_PREPGIA,
@@ -1103,8 +1104,9 @@ def _serialize_generated_question_for_player(question: dict[str, Any], include_c
                 "context_kind": "letter_pairs",
                 "instruction": prompt.get("instruction", ""),
                 "data_table": prompt.get("data_table"),
-                "letter_pairs": prompt.get("letter_pairs", []),
-                "question_text": "How many pairs show the same image?",
+                "letter_pairs": display_pairs(prompt.get("letter_pairs", [])),
+                "question_text": prompt.get("instruction") or "How many pairs show the same image?",
+                "reveal_mode": "question_only",
             }
         )
         return preview

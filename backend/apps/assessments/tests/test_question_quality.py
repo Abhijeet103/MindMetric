@@ -85,11 +85,27 @@ class GIASpatialVisualizationQuestionTests(SimpleTestCase):
                 with self.subTest(pair=pair):
                     self.assertIn(pair["rotation"], {90, 180, 270})
 
-    def test_letters_have_no_reflection_symmetry(self):
-        # A glyph that is mirror-symmetric looks unchanged when "mirrored",
-        # which would make a different pair indistinguishable from a match.
-        symmetric = set("AHIMOTUVWXYilmnouvwxz")
-        self.assertFalse(symmetric & set(SpatialVisualizationGenerator.LETTERS))
+    def test_rendered_geometry_and_key_agree(self):
+        from prepgia.spatial import FIGURES, display_pairs, turn
+
+        def edges(points):
+            return {frozenset(edge) for edge in zip(points, points[1:])}
+
+        for shape in FIGURES.values():
+            for angle in range(0, 360, 90):
+                self.assertNotEqual(edges(shape), edges(turn(shape, angle, mirror=True)))
+        for level in ("easy", "medium", "hard"):
+            counts = [0, 0, 0]
+            for index in range(300):
+                item = SpatialVisualizationGenerator().generate(level, f"shapes:{index}")
+                pairs = display_pairs(item.payload["prompt"]["letter_pairs"])
+                matches = 0
+                for pair in pairs:
+                    self.assertNotIn("same", pair)
+                    matches += any(edges(turn(pair["top"], a)) == edges(pair["bottom"]) for a in range(0, 360, 90))
+                self.assertEqual(str(matches), item.correct_answer["answer"])
+                counts[matches] += 1
+            self.assertTrue(all(70 < count < 130 for count in counts), counts)
 
     def test_answer_counts_matching_pairs(self):
         for index in range(SAMPLE_SIZE):

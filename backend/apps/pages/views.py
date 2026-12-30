@@ -7,6 +7,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from allauth.account.forms import LoginForm
+from prepgia.spatial import display_pairs
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -411,7 +412,7 @@ REAL_TEST_FACTS = {
 
 # Order and short labels for the home-page test picker: the tests students
 # meet most often in big-company screening rounds come first.
-HOME_TEST_PICKER_ORDER = ["ccat", "shl_verify", "situational_judgement", "work_simulation", "verbal_reasoning", "aptitude", "consulting", "consulting_cases", "watson_glaser", "prepgia"]
+HOME_TEST_PICKER_ORDER = ["prepgia", "ccat", "shl_verify", "situational_judgement", "work_simulation", "verbal_reasoning", "aptitude", "consulting", "consulting_cases", "watson_glaser"]
 HOME_TEST_PICKER_LABELS = {
     "ccat": ("CCAT", "50 Q · 15 min"),
     "shl_verify": ("SHL-style", "Numerical · logic"),
@@ -1762,8 +1763,9 @@ def _build_preview(item: dict, section_type: str) -> dict:
                 "context_kind": "letter_pairs",
                 "instruction": prompt.get("instruction", ""),
                 "data_table": prompt.get("data_table"),
-                "letter_pairs": prompt.get("letter_pairs", []),
-                "question_text": "How many pairs show the same image?",
+                "letter_pairs": display_pairs(prompt.get("letter_pairs", [])),
+                "question_text": prompt.get("instruction") or "How many pairs show the same image?",
+                "reveal_mode": "question_only",
                 "options": options,
             }
         )

@@ -15,6 +15,8 @@ LOCALIZED_ASSESSMENTS = frozenset({"prepgia"})
 SESSION_KEY = "gia_language"
 
 _DE = {
+    "Align the shapes": "Formen ausrichten",
+    "Show original positions": "Originalpositionen anzeigen",
     # Assessment and module configuration
     "Thomas International GIA cognitive ability practice with timed tests and section-wise drills.":
         "Übung für den kognitiven Fähigkeitstest Thomas International GIA mit Zeittests und Übungen je Abschnitt.",
@@ -295,6 +297,8 @@ _DE = {
 }
 
 _ES = {
+    "Align the shapes": "Alinear las figuras",
+    "Show original positions": "Mostrar posiciones originales",
     # Assessment and module configuration
     "Thomas International GIA cognitive ability practice with timed tests and section-wise drills.":
         "Práctica para la prueba de aptitud cognitiva Thomas International GIA, con pruebas cronometradas y ejercicios por sección.",
@@ -573,6 +577,8 @@ _ES = {
 }
 
 _FR = {
+    "Align the shapes": "Aligner les formes",
+    "Show original positions": "Afficher les positions initiales",
     # Assessment and module configuration
     "Thomas International GIA cognitive ability practice with timed tests and section-wise drills.":
         "Entraînement au test d'aptitudes cognitives Thomas International GIA, avec épreuves chronométrées et exercices par section.",

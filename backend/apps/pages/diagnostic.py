@@ -41,7 +41,7 @@ def _allowed(request, assessment_type):
 
 class DiagnosticSetupForm(forms.Form):
     assessment_type = forms.ChoiceField(label="Assessment")
-    due_date = forms.DateField(label="When is your assessment?", widget=forms.DateInput(attrs={"type": "date"}))
+    due_date = forms.DateField(required=False, label="Assessment date (optional, defaults to a week from today)", widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, *args, request, **kwargs):
         super().__init__(*args, **kwargs)
@@ -49,7 +49,7 @@ class DiagnosticSetupForm(forms.Form):
         self.fields["due_date"].widget.attrs["min"] = timezone.localdate().isoformat()
 
     def clean_due_date(self):
-        due_date = self.cleaned_data["due_date"]
+        due_date = self.cleaned_data["due_date"] or timezone.localdate() + timedelta(days=7)
         if not timezone.localdate() <= due_date <= timezone.localdate() + timedelta(days=365):
             raise forms.ValidationError("Choose a date within the next year.")
         return due_date

@@ -8,13 +8,15 @@
             <h1 class="section-title">Create your {% if account_base == "business_base.html" %}recruiter{% else %}student{% endif %} account</h1>
             {% if account_base == "business_base.html" %}<p class="section-copy">Hire for the mind. Create your recruiter account to explore cognitive potential and share assessments.</p>{% else %}<p class="section-copy">Join as a student to practise for your upcoming assessments. <a href="{% url 'pages:business-home' %}">Looking to recruit or train learners?</a></p>{% endif %}
 
+            {% if not verified_signup %}
             <a href="/accounts/google/login/{% if request.GET.as == 'recruiter' or redirect_field_value == '/recruiter/' %}?next=/recruiter/{% elif redirect_field_value %}?next={{ redirect_field_value|urlencode }}{% endif %}" data-btn-loader class="button-secondary login-google">
                 <img src="/static/google-g.svg" alt="" class="login-google-icon" width="20" height="20">
                 <span>Continue with Google</span>
             </a>
             <div class="login-divider"><span>or use email</span></div>
 
-            <form method="post" action="{% url 'account_signup' %}{% if request.GET.as == 'recruiter' %}?as=recruiter{% endif %}" class="login-form" data-btn-loader>
+            {% else %}<p class="section-copy">Email verified. Set a password for {{ verified_signup.email }}.</p>{% endif %}
+            <form method="post" action="{% url 'account_signup' %}{% if verified_signup %}?finish={{ verified_signup.flow }}&amp;as={{ verified_signup.role }}{% elif account_base == "business_base.html" %}?as=recruiter{% endif %}" class="login-form" data-btn-loader>
                 {% csrf_token %}
                 {% if redirect_field_value %}
                     <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
@@ -24,13 +26,16 @@
                 {% else %}
                     <input type="hidden" name="account_type" value="student">
                 {% endif %}
-                <label class="form-field">
-                    <span>Name</span>
-                    {{ form.first_name }}
-                </label>
+                {% if not verified_signup %}
                 <label class="form-field">
                     <span>Email</span>
                     {{ form.email }}
+                </label>
+                <p class="muted">We'll send a link to verify your email before you choose a password.</p>
+                {% else %}
+                <label class="form-field">
+                    <span>Name</span>
+                    {{ form.first_name }}
                 </label>
                 <label class="form-field">
                     <span>Password</span>
@@ -40,6 +45,7 @@
                     <span>Confirm password</span>
                     {{ form.password2 }}
                 </label>
+                {% endif %}
                 {% if form.non_field_errors %}
                     <div class="form-errors">
                         {% for error in form.non_field_errors %}
@@ -56,7 +62,7 @@
                         </div>
                     {% endif %}
                 {% endfor %}
-                <button type="submit" class="button login-submit">Create account</button>
+                <button type="submit" class="button login-submit">{% if verified_signup %}Create account{% else %}Send verification link{% endif %}</button>
             </form>
 
             <p class="login-switch">Already have an account? <a href="{% if account_base == 'business_base.html' %}{% url 'pages:login' %}?as=recruiter{% else %}{% url 'account_login' %}{% endif %}">Sign in</a></p>

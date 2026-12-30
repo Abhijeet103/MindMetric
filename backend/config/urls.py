@@ -6,6 +6,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from django.views.generic import TemplateView
 
+from backend.apps.accounts.signup import VerifiedSignupView, verify_signup
 from backend.apps.pages.seo import canonical_site_url
 from backend.apps.pages.sitemaps import PublicPageSitemap
 from backend.apps.billing.views import PayPalWebhookView
@@ -43,6 +44,8 @@ urlpatterns = [
     ),
     path("", include("backend.apps.pages.urls")),
     path("admin/", admin.site.urls),
+    path("accounts/signup/", VerifiedSignupView.as_view()),
+    path("accounts/verify-signup/<slug:token>/", verify_signup, name="verify-signup"),
     path("accounts/", include("allauth.urls")),
     path("api/auth/", include("backend.apps.accounts.urls")),
     path("api/billing/", include("backend.apps.billing.urls")),

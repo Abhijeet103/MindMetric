@@ -7,16 +7,15 @@ from backend.apps.assessments.config import ASSESSMENT_CCAT, ASSESSMENT_PREPGIA
 ASSESSMENT_GUIDES = {
     "thomas-gia": {
         "assessment_type": ASSESSMENT_PREPGIA,
-        "title": "Thomas GIA assessment test guide",
-        "page_title": "Thomas GIA Test Guide & Free Practice Questions | MindMetric",
+        "title": "Thomas GIA practice test and guide",
+        "page_title": "Thomas GIA Practice Test | Free Examples for All 5 Sections",
         "meta_description": (
             "Practise all five Thomas GIA assessment sections with free questions, timed drills, "
             "worked explanations and a five-minute diagnostic. Learn the test format and scoring."
         ),
         "eyebrow": "Thomas International GIA",
         "intro": (
-            "A practical guide to the General Intelligence Assessment: what each test "
-            "measures, how the session is structured, and how to prepare for its speed."
+            "Try five free examples from the General Intelligence Assessment, then practise your weakest section at your own pace."
         ),
         "facts": [
             ("5", "timed tests"),
@@ -133,7 +132,7 @@ MODULE_GUIDES = {
             "subtitle": "Compare character pairs quickly while ignoring irrelevant detail.",
             "official_task": "Thomas says this test measures rapid matching of letters and symbols, error detection, and the ability to ignore irrelevant information.",
             "pattern": ["Scan each pair in a consistent direction.", "Count only exact matches.", "Confirm the count before selecting an answer."],
-            "example": "AB/AB is a match, while PQ/QP is not; swapped order matters.",
+            "example": "G above g is a match. B above d is a mismatch.",
             "strategies": ["Use the same left-to-right scan every time.", "Treat reversed characters as different unless instructed otherwise.", "Keep a small running count instead of rescanning."],
             "watch_out": "Near-identical pairs and reversed order are designed to attract a fast mistake.",
             "quick_tip": "Move your eyes, not your whole attention, one pair at a time.",
@@ -146,7 +145,7 @@ MODULE_GUIDES = {
             "pattern": ["Identify exactly what comparison or operation is requested.", "Use mental arithmetic rather than writing a long solution.", "Check the sign and direction before answering."],
             "example": "The distance between 17 and 12 is 5; numerical distance is always the size of the gap.",
             "strategies": ["Memorise common differences and number bonds.", "Estimate first so an impossible result stands out.", "Do not overcomplicate a short arithmetic operation."],
-            "watch_out": "Choosing the larger number instead of the distance between numbers.",
+            "watch_out": "Choosing the largest number automatically. Compare the gaps and select the number on the side with the larger gap.",
             "quick_tip": "Think in gaps on a number line.",
         },
         "word_meaning": {
@@ -162,11 +161,11 @@ MODULE_GUIDES = {
         },
         "spatial_visualization": {
             "slug": "spatial-visualisation",
-            "title": "Thomas GIA Spatial Visualisation guide",
-            "subtitle": "Mentally manipulate and compare symbols and shapes.",
+            "title": "Thomas GIA Spatial Visualisation practice",
+            "subtitle": "Compare rotated shapes and mirror images. Try a free example, then align the shapes to check your answer.",
             "official_task": "Thomas describes this area as the ability to mentally manipulate symbols and shapes.",
-            "pattern": ["Choose one distinctive feature as an anchor.", "Track rotation separately from reflection.", "Compare orientation only after checking the internal marks."],
-            "example": "A clockwise rotation preserves handedness; a mirror reflection reverses it.",
+            "pattern": ["Choose one distinctive feature as an anchor.", "Track rotation separately from reflection.", "Turn the lower shape until the longest edges line up. Check which side the short arm points to."],
+            "example": "Turn the long stem of a flag upright. If the flag faces the opposite side, the two figures are mirror images.",
             "strategies": ["Track one corner, notch, or dot through the movement.", "Use quarter-turns instead of imagining a continuous spin.", "Eliminate options with impossible reflections first."],
             "watch_out": "A reflected shape can look like a rotation at first glance.",
             "quick_tip": "Follow one asymmetrical detail rather than the whole figure.",

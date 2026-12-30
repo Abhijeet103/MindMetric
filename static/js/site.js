@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initFeedback();
   initPlayerKeyboardShortcuts();
   initThemeToggle();
+  initGuideExamples();
 });
 
 document.addEventListener("htmx:afterSwap", () => {
@@ -519,7 +520,8 @@ function initSectionPlayer() {
   const practiceProgressWrapEl = player.querySelector("[data-practice-progress-wrap]");
   const practiceProgressCopyEl = player.querySelector("[data-practice-progress-copy]");
   const timerEls = Array.from(player.querySelectorAll("[data-test-timer]"));
-  const feedbackEl = player.querySelector("[data-feedback-banner]");
+  const questionFeedback = player.querySelector("[data-feedback-banner]");
+  let feedbackEl = questionFeedback;
   const completeSummaryEl = player.querySelector("[data-complete-summary]");
   const contextEl = player.querySelector("[data-test-context]");
   const contextHelperEl = player.querySelector("[data-test-context-helper]");
@@ -568,7 +570,7 @@ function initSectionPlayer() {
     const isFullscreenTestActive =
       isTestMode() &&
       testStarted &&
-      document.fullscreenElement === player &&
+      (document.fullscreenElement === player || player.classList.contains("mobile-focus")) &&
       !finished;
     player.classList.toggle("is-fullscreen-test-active", isFullscreenTestActive);
     if (endTestButton) {
@@ -581,10 +583,15 @@ function initSectionPlayer() {
   };
 
   const showStage = (stage) => {
+    if (stage === completeStage) player.classList.remove("mobile-focus");
     [practiceIntroStage, testIntroStage, contextStage, questionStage, completeStage, loadingStage].forEach((node) => {
       if (!node) return;
       if (node === stage) {
         node.removeAttribute("hidden");
+        if (player.classList.contains("mobile-focus")) player.scrollTop = 0;
+        else if ((stage === questionStage || stage === contextStage) && window.matchMedia("(max-width: 700px)").matches) {
+          stage.scrollIntoView({block: "start", behavior: "instant"});
+        }
       } else {
         node.setAttribute("hidden", "");
       }
@@ -713,6 +720,7 @@ function initSectionPlayer() {
       practiceElapsedSeconds = 0;
     }
     hideFeedback();
+    feedbackEl = questionFeedback;
     syncModeUI();
     syncFullscreenTestUI();
     updateProgress();
@@ -731,6 +739,15 @@ function initSectionPlayer() {
         "X-Requested-With": "XMLHttpRequest",
       },
     });
+    // Login-required redirects point back to a POST endpoint. Return to the playable page.
+    if (response.redirected) {
+      const login = new URL(response.url);
+      if (login.origin === window.location.origin && login.pathname.endsWith("/login/")) {
+        login.searchParams.set("next", window.location.pathname + "?mode=test");
+        window.location.assign(login.href);
+        return false;
+      }
+    }
     const payload = await response.json();
     if (!response.ok) {
       const error = new Error(payload.detail || tr("Could not start test mode."));
@@ -864,7 +881,7 @@ function initSectionPlayer() {
 
   const renderQuestion = () => {
     const questions = getQuestions();
-    const item = normalizePlayerQuestion(questions[currentIndex]);
+    const item = questions[currentIndex] && normalizePlayerQuestion(questions[currentIndex]);
     if (!item) {
       finishPlayer();
       return;
@@ -879,6 +896,7 @@ function initSectionPlayer() {
     if (contextEl) renderContext(contextEl, item);
     if (questionEl) {
       questionEl.textContent = item.question_text || item.summary || "";
+      renderComparison(questionEl, item);
       renderCcatSpatialStimulus(questionEl, item);
       renderQuestionTable(questionEl, item);
     }
@@ -903,6 +921,7 @@ function initSectionPlayer() {
           }
 
           if (!isTestMode()) {
+            if (item.context_kind === "letter_pairs") offerSpatialReplay(questionStage);
             recordPracticeItem(item, selected);
             practiceReviewing = true;
             if (isCorrect) {
@@ -943,7 +962,7 @@ function initSectionPlayer() {
       });
     }
 
-    if (item.reveal_mode === "question_only") {
+    if (item.reveal_mode === "question_only" || ["pairs", "letter_pairs"].includes(item.context_kind)) {
       showStage(questionStage);
       return;
     }
@@ -973,6 +992,12 @@ function initSectionPlayer() {
   });
 
   fullscreenStartButton?.addEventListener("click", async () => {
+    const notice = testIntroStage.querySelector("[data-start-notice]") || document.createElement("p");
+    notice.dataset.startNotice = "";
+    notice.setAttribute("role", "alert");
+    testIntroStage.append(notice);
+    feedbackEl = notice;
+    hideFeedback();
     window.showPageLoader?.();
     try {
       if (!await loadTestSetup()) return;
@@ -992,6 +1017,7 @@ function initSectionPlayer() {
       showFeedback(tr("Fullscreen is required to start test mode."), "wrong");
       return;
     }
+    feedbackEl = questionFeedback;
     activeMode = "test";
     player.dataset.mode = activeMode;
     currentIndex = 0;
@@ -1242,12 +1268,17 @@ function initFullTestPlayer() {
   };
 
   const showStage = (stage) => {
+    if (stage === completeStage) player.classList.remove("mobile-focus");
     updateSkipPracticeButton();
     updateRail();
     allStages.forEach((node) => {
       if (!node) return;
       if (node === stage) {
         node.removeAttribute("hidden");
+        if (player.classList.contains("mobile-focus")) player.scrollTop = 0;
+        else if ((stage === questionStage || stage === contextStage) && window.matchMedia("(max-width: 700px)").matches) {
+          stage.scrollIntoView({block: "start", behavior: "instant"});
+        }
       } else {
         node.setAttribute("hidden", "");
       }
@@ -1417,6 +1448,7 @@ function initFullTestPlayer() {
       if (contextEl) renderContext(contextEl, activeQuestion);
       if (questionEl) {
         questionEl.textContent = activeQuestion.question_text || activeQuestion.summary || "";
+        renderComparison(questionEl, activeQuestion);
         renderCcatSpatialStimulus(questionEl, activeQuestion);
         renderQuestionTable(questionEl, activeQuestion);
       }
@@ -1433,6 +1465,7 @@ function initFullTestPlayer() {
             const isCorrect = selected === String(activeQuestion.correct_answer || "");
 
             if (phase === "practice") {
+              if (activeQuestion.context_kind === "letter_pairs") offerSpatialReplay(questionStage);
               recordPracticeItem(activeQuestion, selected);
               const answerButtons = Array.from(optionsEl.querySelectorAll(".answer-option"));
               answerButtons.forEach((node) => {
@@ -1481,7 +1514,7 @@ function initFullTestPlayer() {
           optionsEl.appendChild(button);
         });
       }
-      if (activeQuestion.reveal_mode === "question_only") {
+      if (activeQuestion.reveal_mode === "question_only" || ["pairs", "letter_pairs"].includes(activeQuestion.context_kind)) {
         showStage(questionStage);
       } else {
         showStage(contextStage);
@@ -1661,6 +1694,7 @@ function initFullTestPlayer() {
         await stagedStart();
       }
     } catch (error) {
+      player.classList.remove("mobile-focus");
       showFeedback(error.message || tr("The test could not be loaded. Please try again."), "wrong");
       reportProblem(error.message || tr("The test could not be loaded. Please try again."));
     } finally {
@@ -1699,7 +1733,7 @@ function initFullTestPlayer() {
   nextPhaseButton?.addEventListener("click", async () => {
     window.setButtonLoading?.(nextPhaseButton);
     if (phase === "test-intro") {
-      if (document.fullscreenElement) {
+      if (document.fullscreenElement || player.classList.contains("mobile-focus")) {
         questionIndex = 0;
         phase = "test";
         currentSectionRuntime = null;
@@ -2452,6 +2486,54 @@ function wrongPracticeFeedback(item, selected) {
   return `${tr("Wrong: “{selected}” does not satisfy the rule.", {selected})} ${practiceExplanation(item)} ${tr("The correct answer is {correct}.", {correct})}`;
 }
 
+// Spatial and perceptual speed are comparison tasks. Keep the stimulus visible
+// alongside the choices. Reasoning retains its two-stage memory prompt.
+function renderComparison(heading, item) {
+  const shell = heading.parentElement;
+  shell.querySelector("[data-comparison]")?.remove();
+  if (!["letter_pairs", "pairs"].includes(item.context_kind)) return;
+  const panel = document.createElement("div");
+  panel.dataset.comparison = item.context_kind;
+  renderContext(panel, {...item, instruction: ""});
+  heading.after(panel);
+}
+
+function drawSpatialFigure(points) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("class", "shape-svg");
+  svg.setAttribute("aria-hidden", "true");
+  const line = document.createElementNS(ns, "polyline");
+  line.setAttribute("points", points.map(point => point.join(",")).join(" "));
+  line.setAttribute("fill", "none");
+  line.setAttribute("stroke", "currentColor");
+  line.setAttribute("stroke-width", "8");
+  line.setAttribute("stroke-linecap", "round");
+  line.setAttribute("stroke-linejoin", "round");
+  svg.append(line);
+  return svg;
+}
+
+function offerSpatialReplay(root) {
+  const pairs = root.querySelector(".spatial-pairs-wrap");
+  if (!pairs || root.querySelector(".spatial-replay")) return;
+  const replay = document.createElement("button");
+  replay.type = "button";
+  replay.className = "button-secondary spatial-replay";
+  replay.textContent = tr("Align the shapes");
+  replay.setAttribute("aria-pressed", "false");
+  replay.addEventListener("click", () => {
+    const aligned = pairs.classList.toggle("is-aligned");
+    replay.setAttribute("aria-pressed", String(aligned));
+    replay.textContent = tr(aligned ? "Show original positions" : "Align the shapes");
+  });
+  pairs.after(replay);
+  if (root.matches("[data-test-stage], [data-full-stage]") && window.matchMedia("(max-width: 700px)").matches) {
+    requestAnimationFrame(() => root.scrollIntoView({block: "start", behavior: "instant"}));
+  }
+}
+
 function renderContext(container, item) {
   container.innerHTML = "";
   const appendContinuePrompt = () => {};
@@ -2531,8 +2613,13 @@ function renderContext(container, item) {
     (item.letter_pairs || []).forEach((pair) => {
       const pairEl = document.createElement("div");
       pairEl.className = "spatial-pair";
-      pairEl.appendChild(renderLetterSvg(pair.letter, false, 0));
-      pairEl.appendChild(renderLetterSvg(pair.letter, !pair.same, Number(pair.rotation) || 0));
+      const angle = Number(pair.rotation) || 0;
+      pairEl.style.setProperty("--undo-turn", (angle === 270 ? 90 : -angle) + "deg");
+      if (pair.top && pair.bottom) {
+        pairEl.append(drawSpatialFigure(pair.top), drawSpatialFigure(pair.bottom));
+      } else {
+        pairEl.append(renderLetterSvg(pair.letter, false, 0), renderLetterSvg(pair.letter, !pair.same, angle));
+      }
       pairsWrap.appendChild(pairEl);
     });
     container.appendChild(pairsWrap);
@@ -2706,18 +2793,19 @@ function parsePlayerQuestions(script) {
 }
 
 async function requestFullscreenFor(element) {
-  if (document.fullscreenElement) {
-    return true;
+  if (document.fullscreenElement || element.classList.contains("mobile-focus")) return true;
+  if (element.requestFullscreen) {
+    try {
+      await element.requestFullscreen();
+      return true;
+    } catch {
+      // Some phone browsers only support fullscreen video.
+    }
   }
-  if (!element?.requestFullscreen) {
-    return false;
-  }
-  try {
-    await element.requestFullscreen();
-    return true;
-  } catch (error) {
-    return false;
-  }
+  if (!window.matchMedia("(pointer: coarse), (max-width: 700px)").matches) return false;
+  element.classList.add("mobile-focus");
+  element.scrollTop = 0;
+  return true;
 }
 
 function waitForNextPaint() {
@@ -2824,5 +2912,30 @@ function initThemeToggle() {
     apply(next);
     try { localStorage.setItem("mm-theme", next); } catch (error) { /* storage blocked: still switches for this page */ }
     window.setTimeout(() => root.classList.remove("is-theme-switching"), 300);
+  });
+}
+
+function initGuideExamples() {
+  document.querySelectorAll("[data-gia-example]").forEach(example => {
+    const options = example.querySelector(".gia-options");
+    if (!options) return;
+    const explanation = options.nextElementSibling;
+    options.addEventListener("click", event => {
+      const choice = event.target.closest("button");
+      if (!choice || choice.disabled) return;
+      const correct = choice.textContent === options.dataset.answer;
+      for (const button of options.querySelectorAll("button")) {
+        button.disabled = true;
+        if (button.textContent === options.dataset.answer) button.classList.add("gia-correct");
+      }
+      if (!correct) choice.classList.add("gia-incorrect");
+      const result = example.querySelector("[role=status]");
+      result.textContent = (correct ? "Correct. " : "Answer: " + options.dataset.answer + ". ") + explanation.textContent;
+      offerSpatialReplay(example);
+      example.querySelector("a").hidden = false;
+      window.mindmetricAnalytics?.track("guide_example_answered", {
+        assessment_type: "prepgia", module: example.dataset.giaExample,
+      });
+    });
   });
 }

@@ -116,7 +116,16 @@
       preference?.setAttribute("aria-expanded", String(show));
     }
     if (banner) {
-      preference?.addEventListener("click", () => showBanner(banner.hidden));
+      if (window.matchMedia?.("(max-width: 700px)").matches) {
+        const anchor = document.querySelector(".landing-hero, .guide-hero, .gia-start, .diagnostic-intro, .test-player, .full-test-player");
+        if (anchor) anchor.after(banner);
+        else document.querySelector(".page-main")?.append(banner);
+      }
+      preference?.addEventListener("click", () => {
+        showBanner(true);
+        banner.scrollIntoView?.({block: "center"});
+        banner.querySelector("[data-analytics-reject]")?.focus?.({preventScroll: true});
+      });
       banner.querySelector("[data-analytics-accept]")?.addEventListener("click", () => { showBanner(false); choose("granted"); });
       banner.querySelector("[data-analytics-reject]")?.addEventListener("click", () => { showBanner(false); choose("denied"); });
     }

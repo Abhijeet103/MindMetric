@@ -226,7 +226,14 @@ class RecruiterFlowTests(TestCase):
         # A different email creates an independent recruiter account with the free credits.
         response = self.client.post("/accounts/signup/", {"account_type": "recruiter", "first_name": "Work", "email": "work@example.com",
                                                           "password1": "a-Strong-pass-123", "password2": "a-Strong-pass-123"}, **self.host)
-        self.assertEqual(response.status_code, 302)
+        self.assertContains(response, "Check your inbox")
+        self.assertFalse(User.objects.filter(email="work@example.com").exists())
+        from django.core import mail
+        link = mail.outbox[-1].body.splitlines()[2]
+        verified = self.client.get(link, **self.host)
+        response = self.client.post(verified.url, {"first_name": "Work", "password1": "a-Strong-pass-123",
+                                                  "password2": "a-Strong-pass-123"}, **self.host)
+        self.assertRedirects(response, "/recruiter/", fetch_redirect_response=False)
         recruiter = User.objects.get(email="work@example.com")
         self.assertTrue(recruiter.is_recruiter)
         from backend.apps.billing.recruiter_credits import credit_balance

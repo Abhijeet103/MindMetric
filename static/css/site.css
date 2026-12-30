@@ -5020,7 +5020,7 @@ h3 { letter-spacing: -0.015em; }
   outline-offset: 3px;
 }
 
-@view-transition { navigation: auto; }
+@media (min-width: 701px) { @view-transition { navigation: auto; } }
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: 150ms; }
 
@@ -6502,3 +6502,116 @@ button.modal-close { border: 0; background: transparent; cursor: pointer; }
 .employer-home-links .landing-section-head { display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:1rem; }
 @media(max-width:900px){.employer-guide-grid{grid-template-columns:1fr 1fr;}}
 @media(max-width:560px){.employer-guide-grid{grid-template-columns:1fr;}.employer-search{flex-direction:column;}}
+
+/* GIA practice. Keep both members of each pair visible at the answer point. */
+.language-choices { margin-block: 8px 14px; }
+.language-choices summary { cursor: pointer; color: var(--teal); font-size: .94rem; width: fit-content; padding: 10px 0; }
+.language-choices a { min-height: 44px; }
+.gia-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); gap: 8px; margin-block: 20px; }
+.gia-start a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card-bg); color: var(--teal); font-weight: 600; }
+.gia-start a:hover, .gia-start a:focus-visible { border-color: var(--teal); }
+[data-comparison] { width: 100%; min-width: 0; display: grid; gap: 10px; justify-items: center; }
+.spatial-pairs-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 154px)); gap: clamp(10px, 4vw, 28px); }
+.spatial-pair { min-width: 0; width: 100%; padding: 10px 4px; gap: 10px; box-sizing: border-box; color: var(--teal); background: var(--card-bg); border: 1px solid var(--border); }
+.spatial-pair .shape-svg { width: min(100%, clamp(56px, 10svh, 96px)); height: auto; aspect-ratio: 1; }
+.spatial-pair .shape-svg:last-child { transform-origin: center; transition: transform .55s ease-in-out; }
+.spatial-pairs-wrap.is-aligned .shape-svg:last-child { transform: rotate(var(--undo-turn)); }
+.spatial-replay { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .spatial-pair .shape-svg:last-child { transition: none; } }
+.full-test-question-shell:has([data-comparison]) { height: auto; min-width: 0; gap: 12px; cursor: auto; }
+.full-test-question-shell:has([data-comparison]) .answer-options,
+.diagnostic-question:has(.spatial-pairs-wrap, .pair-grid) .answer-options { display: flex; flex-wrap: nowrap; gap: 6px; width: min(100%, 440px); margin-inline: auto; }
+.full-test-question-shell:has([data-comparison]) .answer-option,
+.diagnostic-question:has(.spatial-pairs-wrap, .pair-grid) .answer-option { flex: 1; min-width: 0; padding: 10px 2px; min-height: 48px; justify-content: center; }
+.full-test-question-shell:has([data-comparison]) .option-key { display: none; }
+body:has(.mobile-focus) { overflow: hidden; }
+.test-player.mobile-focus, .full-test-player.mobile-focus {
+  position: fixed; inset: 0; z-index: 1500; box-sizing: border-box; background: var(--bg);
+  width: 100%; height: 100dvh; max-width: none; margin: 0; border-radius: 0;
+  overflow: auto; overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .test-player:fullscreen, .full-test-player:fullscreen { overflow: auto; padding: 12px; min-height: 0; }
+  .test-player, .full-test-player { --section-player-content-inset: 0px; gap: 12px; }
+  .full-test-stage-stack, .full-test-player .full-test-stage-stack { grid-template-rows: auto auto auto; gap: 8px; min-width: 0; }
+  .full-test-stage { scroll-margin-top: 10px; min-height: 0; width: 100%; }
+  .full-test-player .full-test-stage-shell, .section-player-card .full-test-stage .full-test-stage-shell,
+  .section-player-card:not(.is-fullscreen-test-active) .full-test-stage .full-test-stage-shell {
+    height: auto; overflow: visible; min-height: 0; min-width: 0; padding: 12px 8px; gap: 10px; box-sizing: border-box;
+  }
+  .full-test-player .full-test-question-title, .section-stage-box .section-question-title { font-size: 1.05rem; line-height: 1.35; }
+  .full-test-stage-meta { min-height: 28px; }
+  .pair-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+  .pair-cell { min-width: 0; min-height: 92px; gap: 20px; padding: 8px 0; }
+  .pair-letter { font-size: clamp(18px, 5.5vw, 26px); }
+  .full-test-player .full-test-identity { display: none; }
+  .full-test-player .full-test-topbar { flex-wrap: wrap; gap: 8px; }
+  .full-test-stage .answer-option { min-height: 46px; overflow-wrap: anywhere; }
+}
+@media (max-width: 700px) {
+  .analytics-consent { position: static; width: 100%; max-width: 100%; margin: 16px auto; box-sizing: border-box; padding: 14px; gap: 10px; box-shadow: none; }
+  .analytics-consent-actions .button { min-width: 0; padding: 8px 2px; font-size: .85rem; white-space: normal; }
+  .gia-start { grid-template-columns: 1fr; margin-block: 12px; gap: 5px; }
+  .gia-start a { min-height: 44px; box-sizing: border-box; padding: 9px 13px; }
+  .section-detail-shell .section-detail-header { gap: 6px; margin-block: 0 10px; }
+  .section-detail-shell .language-choices { margin: 0; }
+  .section-detail-shell .section-inline-feedback { padding: 10px; margin: 0; font-size: .9rem; }
+  .section-detail-shell .section-mode-card { gap: 6px; padding: 0; }
+  .section-detail-shell .section-mode-pill { padding: 8px; min-height: 44px; }
+  .section-detail-shell .section-mode-copy { margin: 0; }
+  .section-detail-shell .section-player-card { padding: 12px; }
+  .form-field input, .form-field select { min-width: 0; font-size: 16px; }
+  .login-panel { overflow-wrap: anywhere; }
+  .diagnostic-question-actions { flex-wrap: wrap; }
+  .landing-hero .landing-hero-copy > * { animation-delay: 0s; }
+}
+.gia-jump { display: inline-block; margin-top: 12px; }
+#examples { scroll-margin-top: 80px; }
+.gia-example { min-width: 0; box-sizing: border-box; border: 1px solid var(--border); border-radius: 16px; padding: clamp(14px, 2vw, 22px); display: grid; gap: 14px; background: var(--bg); color: var(--ink); }
+.gia-example h3, .gia-example .guide-section-label { margin: 0; line-height: 1.35; }
+.gia-example h3 { font-size: 1.1rem; }
+.gia-example [role=status]:empty, .gia-example [hidden] { display: none; }
+.gia-example .shape-svg { fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.gia-example .pair-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+.gia-example .pair-cell { display: block; min-height: 0; min-width: 0; padding: 6px; line-height: 1.65; }
+.gia-options { display: flex; gap: 5px; flex-wrap: wrap; }
+.gia-options button { min-height: 46px; flex: 1; font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--border); background: var(--card-bg); color: var(--ink); cursor: pointer; padding: 6px; }
+.gia-options button:hover, .gia-options .gia-correct { border-color: var(--teal); }
+.gia-options .gia-correct { background: var(--brand-fill); color: white; }
+.gia-options .gia-incorrect { border-color: var(--bad); }
+.guide-module-card:has(.gia-example), .guide-module-hero:has(.gia-example) { min-width: 0; }
+@media (max-width: 700px) {
+  .full-test-stage { scroll-margin-top: 66px; }
+  .section-player-card > [data-practice-save-status] { order: 5; }
+  .section-player-card:not(.is-fullscreen-test-active) [data-test-stage="practice-intro"] { gap: 6px; }
+  .section-player-card [data-test-stage="practice-intro"] .test-label { display: none; }
+  .section-detail-shell .section-detail-header { margin-bottom: 0; }
+  .guide-module-hero:has(.gia-example) { padding: 16px; gap: 14px; margin-top: 14px; grid-template-columns: 1fr; }
+  .guide-module-hero:has(.gia-example) .guide-hero-copy { display: contents; }
+  .guide-module-hero:has(.gia-example) .guide-actions { order: 2; margin: 0; }
+  .guide-module-hero:has(.gia-example) h1 { font-size: 1.8rem; }
+  .guide-module-hero:has(.gia-example) .guide-intro, .guide-module-hero:has(.gia-example) .guide-eyebrow { margin: 0; }
+}
+@media (max-width: 370px) {
+  .topbar:not(.business-topbar) .nav-cta { display: none; }
+  .topbar:not(.business-topbar) .brand-lockup { gap: 3px; }
+  .topbar:not(.business-topbar) .brand-wordmark { font-size: .95rem; }
+  .user-menu-panel { max-width: calc(100vw - 24px); }
+}
+.section-player-card [data-test-practice-start] { order: -1; }
+@media (max-width: 700px) {
+  .footer-col ul { padding-inline-start: 0; }
+  .footer-brand-block, .footer-columns, .footer-legal { min-width: 0; max-width: 100%; }
+  .footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .section-detail-shell { gap: 8px; }
+  .section-detail-shell .section-player-card { margin-top: 0; }
+  .section-detail-shell .section-detail-header { gap: 0; }
+  .section-player-card:has([data-test-stage="practice-intro"]:not([hidden])) .section-player-rail { display: none; }
+  .guide-page:has(.gia-example) { width: 100%; }
+  .guide-content-card:has(.gia-example), .guide-module-card:has(.gia-example) { padding: 12px; gap: 10px; }
+  .guide-module-card .gia-example { padding: 10px; }
+  .guide-module-hero:has(.gia-example) .guide-intro { order: 1; }
+  .guide-module-hero:has(.gia-example) .guide-eyebrow { display: none; }
+  body:has(.gia-example, [data-diagnostic-options]) .feedback-fab { position: static; margin: 12px auto; }
+}

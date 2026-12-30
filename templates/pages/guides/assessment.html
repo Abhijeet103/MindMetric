@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+{% block nav_cta %}{% if guide.assessment_type == 'prepgia' %}<a class="nav-cta" href="{{ practice_url }}">Practise</a>{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block content %}
 <div class="guide-page">
     <a class="guide-back" href="{{ practice_url }}" data-show-loader>&larr; Back to {{ assessment.title }} practice</a>
@@ -9,6 +10,7 @@
             <p class="guide-eyebrow">{{ guide.eyebrow }}</p>
             <h1>{{ guide.title }}</h1>
             <p class="guide-intro">{{ guide.intro }}</p>
+            {% if guide.assessment_type == 'prepgia' %}<a href="#examples" class="guide-text-link gia-jump">Try all five examples ↓</a>{% endif %}
             <div class="guide-actions">
                 <a class="button" href="{{ practice_url }}" data-show-loader>Start practising <span aria-hidden="true">&rarr;</span></a>
                 <a class="guide-text-link" href="{% url 'pages:diagnostic-setup' %}?assessment={{ guide.assessment_type }}">Free 5-minute diagnostic</a>
@@ -25,7 +27,7 @@
     </section>
 
     <div class="guide-layout">
-        <main class="guide-main">
+        <div class="guide-main">
             <section class="guide-content-card" id="test-format">
                 <div class="guide-content-header">
                     <p class="guide-section-label">Test overview</p>
@@ -43,12 +45,15 @@
                     <h2>Explore every section</h2>
                     <p>Learn the mechanic first, then practise it without leaving the guide.</p>
                 </div>
-                <div class="guide-modules">
+                <div class="guide-modules" id="examples">
                     {% for module in modules %}
                         <article class="guide-module-card">
                             <p class="guide-module-index">Section {{ forloop.counter }}</p>
                             <h3>{{ module.display_title }}</h3>
                             <p>{{ module.subtitle }}</p>
+                            {% if guide.assessment_type == "prepgia" %}
+                                {% include "partials/gia_example.html" with key=module.key target=module.practice_url only %}
+                            {% endif %}
                             <ul class="guide-list guide-list-compact">
                                 {% for point in module.pattern %}<li>{{ point }}</li>{% endfor %}
                             </ul>
@@ -93,7 +98,7 @@
                     {% endfor %}
                 </div>
             </section>
-        </main>
+        </div>
 
         <aside class="guide-aside">
             <div class="guide-aside-card">

@@ -5,6 +5,13 @@
 <section class="content-section">
     <h1 class="section-title">{{ assessment.title }}{% if not ui_lang or ui_lang == "en" %} Practice Test{% endif %}</h1>
     <p class="section-copy">{{ assessment.description }}</p>
+    {% if assessment_slug == "prepgia" %}
+    <nav class="gia-start" aria-label="{{ assessment.title }}">
+        {% for section in sections %}
+            <a href="{{ section.action_url }}"><span>{{ section.title }}</span><span aria-hidden="true">→</span></a>
+        {% endfor %}
+    </nav>
+    {% endif %}
     {% include "partials/assessment_guide_popover.html" %}
     {% include "partials/language_switch.html" %}
     {% include "partials/diagnostic_cta.html" %}

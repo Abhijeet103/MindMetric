@@ -1,6 +1,5 @@
 """Experimental, versioned cognitive battery. All items are original and self-contained."""
 
-from copy import deepcopy
 from itertools import permutations
 from random import Random
 from uuid import NAMESPACE_URL, uuid5
@@ -416,7 +415,7 @@ def critical(seed, index, difficulty):
             "The average time spent per attempt.",
         ]
     else:
-        prompt = f"A test device changed both its input size and its temperature. It then produced more output. Which next test best isolates the effect of input size?"
+        prompt = "A test device changed both its input size and its temperature. It then produced more output. Which next test best isolates the effect of input size?"
         choices = [
             "Change input size while holding temperature constant.",
             "Change both input size and temperature in the opposite direction.",

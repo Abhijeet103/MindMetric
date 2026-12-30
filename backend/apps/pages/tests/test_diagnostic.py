@@ -22,6 +22,11 @@ class DiagnosticJourneyTests(TestCase):
         self.assertEqual(response.status_code, 302)
         return PreparationDiagnostic.objects.latest("started_at")
 
+    def test_date_is_optional_for_a_week_of_practice(self):
+        response = self.client.post(reverse("pages:diagnostic-setup"), {"assessment_type": "prepgia"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(PreparationDiagnostic.objects.get().due_date, timezone.localdate() + timedelta(days=7))
+
     def test_recruiter_login_does_not_claim_guest_practice(self):
         diagnostic = self.start()
         diagnostic.completed_at = timezone.now()

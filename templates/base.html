@@ -35,7 +35,7 @@
             document.documentElement.setAttribute("data-theme", theme);
         })();
     </script>
-    <link rel="stylesheet" href="{% static 'css/site.css' %}?v=20261222-diagnostic">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}?v=20261230-practice">
     <link rel="icon" type="image/png" sizes="48x48" href="{% static 'favicons/favicon-48x48.png' %}">
     <link rel="icon" type="image/svg+xml" href="{% static 'favicons/favicon.svg' %}">
     <link rel="shortcut icon" href="{% static 'favicons/favicon.ico' %}">
@@ -149,7 +149,7 @@
     </div>
     {% include "partials/feedback_modal.html" %}
     {% include "partials/analytics_consent.html" %}
-    <script src="{% static 'js/site.js' %}"></script>
+    <script src="{% static 'js/site.js' %}?v=20261230-practice"></script>
     {% block extra_scripts %}{% endblock %}
     {% include "partials/gia_guide.html" %}
 </body>
