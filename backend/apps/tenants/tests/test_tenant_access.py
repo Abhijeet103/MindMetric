@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -312,6 +312,9 @@ class TenantAccessFlowTests(TestCase):
         assessment_keys = [card["key"] for card in response.context["assessments"]]
         self.assertEqual(assessment_keys, ["prepgia", "ccat"])
 
+    @override_settings(SOCIALACCOUNT_PROVIDERS={
+        "google": {"APP": {"client_id": "test-client", "secret": "test-secret", "key": ""}},
+    })
     def test_google_login_on_subdomain_uses_the_tenant_callback(self):
         tenant = self.create_institution()
 

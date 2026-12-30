@@ -140,6 +140,7 @@ class RecruiterCreditTests(TestCase):
         self.assertEqual(body["purchase_units"][0]["amount"], {"currency_code": "USD", "value": "360.00"})
         self.assertEqual(json.loads(body["purchase_units"][0]["custom_id"])["purchase_id"], purchase.pk)
 
+    @patch.object(rc, "paypal_is_configured", new=lambda: True)
     def test_checkout_rejects_too_few_candidates(self):
         response = self.client.post(reverse("pages:recruiter-credits"), {"candidates": "3"}, **self.host)
         self.assertEqual(response.status_code, 400)
