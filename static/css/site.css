@@ -6562,7 +6562,9 @@ body:has(.mobile-focus) { overflow: hidden; }
   .section-detail-shell .section-mode-copy { margin: 0; }
   .section-detail-shell .section-player-card { padding: 12px; }
   .form-field input, .form-field select { min-width: 0; font-size: 16px; }
-  .login-panel { overflow-wrap: anywhere; }
+  .login-layout { grid-template-columns: minmax(0, 1fr); }
+  .login-panel { min-width: 0; overflow-wrap: anywhere; padding: clamp(16px, 5vw, 32px); }
+  .login-panel form button { max-width: 100%; white-space: normal; }
   .diagnostic-question-actions { flex-wrap: wrap; }
   .landing-hero .landing-hero-copy > * { animation-delay: 0s; }
 }

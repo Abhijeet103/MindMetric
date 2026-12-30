@@ -202,6 +202,7 @@ class BillingPlanTests(TestCase):
         self.assertContains(response, "Save $5.00 (25%)")
 
     @override_settings(
+        STRIPE_ENABLED=True,
         STRIPE_SECRET_KEY="sk_test",
         STRIPE_WEBHOOK_SECRET="whsec_test",
     )
@@ -228,6 +229,7 @@ class BillingPlanTests(TestCase):
         self.assertEqual(line_item["price_data"]["currency"], "usd")
 
     @override_settings(
+        STRIPE_ENABLED=True,
         STRIPE_SECRET_KEY="sk_test",
         STRIPE_WEBHOOK_SECRET="whsec_test",
     )
@@ -255,6 +257,7 @@ class BillingPlanTests(TestCase):
         self.assertEqual(line_item["price_data"]["unit_amount"], 1225)
 
     @override_settings(
+        STRIPE_ENABLED=True,
         STRIPE_SECRET_KEY="sk_test",
         STRIPE_WEBHOOK_SECRET="whsec_test",
     )
@@ -290,6 +293,7 @@ class BillingPlanTests(TestCase):
         self.assertEqual(checkout_payload["metadata"]["pricing_region"], "GB")
 
     @override_settings(
+        RAZORPAY_ENABLED=True,
         RAZORPAY_KEY_ID="rzp_test_key",
         RAZORPAY_KEY_SECRET="razorpay-secret",
     )

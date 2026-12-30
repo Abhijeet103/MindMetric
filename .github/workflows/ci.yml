@@ -16,7 +16,6 @@ jobs:
       DJANGO_ENV: development
       DJANGO_SECRET_KEY: ci-only-not-a-production-secret
       DJANGO_SETTINGS_MODULE: backend.config.test_settings
-      PIP_AUDIT_CACHE_DIR: ${{ runner.temp }}/pip-audit
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -56,4 +55,4 @@ jobs:
           if-no-files-found: error
 
       - name: Audit declared Python dependencies
-        run: pip-audit -r requirements.txt --cache-dir "$PIP_AUDIT_CACHE_DIR"
+        run: pip-audit -r requirements.txt --cache-dir "$RUNNER_TEMP/pip-audit"
